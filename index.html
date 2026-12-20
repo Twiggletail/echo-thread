@@ -101,38 +101,38 @@ const ori = {
   spawnX: 80, spawnY: 340, facing: 1
 };
 
-// Level 1: The Craft Room Escape
+// Level 1: Gentle step-ups (max 45px) for smooth all-ages platforming
 const platforms = [
   { x: 0, y: 440, w: 460, h: 120 },        // Starting craft table
-  { x: 540, y: 400, w: 220, h: 140 },      // Tape roll step
-  { x: 940, y: 350, w: 300, h: 190 },      // Ruler ledge (closer & easier to land)
+  { x: 530, y: 400, w: 230, h: 140 },      // Tape roll step (+40px)
+  { x: 930, y: 360, w: 310, h: 180 },      // Ruler ledge (+40px, wind assisted)
   { x: 1280, y: 420, w: 460, h: 120 },     // Switch & Gate desk
-  { x: 1800, y: 350, w: 220, h: 190 },     // High shelf
-  { x: 2080, y: 290, w: 320, h: 250 }      // Window sill exit
+  { x: 1790, y: 375, w: 230, h: 165 },     // Lowered shelf (+45px — easy jump!)
+  { x: 2070, y: 330, w: 330, h: 210 }      // Window sill exit (+45px — easy jump!)
 ];
 
-// Updraft wind zones (Crane rises high here!)
+// Updraft wind zones
 const winds = [
-  { x: 760, y: 110, w: 175, h: 430 },
-  { x: 1975, y: 90, w: 100, h: 450 }
+  { x: 760, y: 110, w: 170, h: 430 },
+  { x: 1990, y: 120, w: 90, h: 420 }
 ];
 
-// Thumbtack floor switch (requires BOX form to hold down)
-const floorSwitch = { x: 1410, y: 408, w: 54, h: 12, pressed: false };
-const gate = { x: 1620, y: 270, w: 28, h: 150, openY: 140, closedY: 270 };
+// Thumbtack floor switch (Box form presses it to lift the standing wood gate)
+const floorSwitch = { x: 1400, y: 408, w: 64, h: 12, pressed: false };
+const gate = { x: 1610, y: 270, w: 28, h: 150, openY: 90, closedY: 270 };
 
 // Collectible Origami Stars
 let stars = [];
 function initStars() {
   stars = [
-    { x: 650, y: 335, got: false },
-    { x: 850, y: 240, got: false }, // Lowered for smooth Crane glide
-    { x: 1910, y: 285, got: false }
+    { x: 645, y: 335, got: false },
+    { x: 845, y: 240, got: false },
+    { x: 1905, y: 315, got: false }
   ];
 }
 initStars();
 
-const exitWindow = { x: 2240, y: 170, w: 80, h: 120 };
+const exitWindow = { x: 2230, y: 210, w: 80, h: 120 };
 
 const bgStars = Array.from({ length: 45 }, (_, i) => ({
   x: (i * 173) % WORLD_W, y: 30 + (i * 67) % 240, r: 1.5 + (i % 3)
@@ -164,7 +164,7 @@ function updateStarHUD() {
   document.getElementById('star-label').textContent = `★ ${count} / ${stars.length}`;
 }
 
-// Input bindings (Keyboard + Tablet Touch)
+// Input bindings
 window.addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
@@ -203,43 +203,33 @@ function update() {
   if (won) return;
   tick++;
 
-  // Movement speed by form
-  const speed = ori.form === 'box' ? 2.5 : ori.form === 'crane' ? 5.2 : 4.6;
+  const speed = ori.form === 'box' ? 2.8 : ori.form === 'crane' ? 5.2 : 4.6;
   if (keys.left) { ori.vx = -speed; ori.facing = -1; }
   else if (keys.right) { ori.vx = speed; ori.facing = 1; }
   else { ori.vx *= 0.78; }
 
-  // Coyote time (edge forgiveness for tablet taps)
   if (ori.onGround) ori.coyote = 8;
   else if (ori.coyote > 0) ori.coyote--;
 
-  // Jump (boosted height)
   if (keys.jump && ori.coyote > 0) {
-    ori.vy = ori.form === 'box' ? -7.8 : -12.4;
+    ori.vy = ori.form === 'box' ? -9.5 : -12.4;
     ori.onGround = false;
     ori.coyote = 0;
   }
 
-  // Gravity & Crane Glide
-  let grav = ori.form === 'box' ? 0.72 : 0.46;
+  let grav = ori.form === 'box' ? 0.65 : 0.46;
   ori.vy += grav;
   if (ori.form === 'crane' && ori.vy > 1.5) ori.vy = 1.5;
 
-  // Wind Updrafts (Crane lifts fast; Lantern hovers gently so you can switch!)
   for (const w of winds) {
     if (rectsOverlap(ori, w)) {
-      if (ori.form === 'crane') {
-        ori.vy = Math.max(ori.vy - 1.35, -7.2);
-      } else if (ori.form === 'lantern') {
-        ori.vy = Math.min(ori.vy - 0.42, 1.2);
-      }
+      if (ori.form === 'crane') ori.vy = Math.max(ori.vy - 1.35, -7.2);
+      else if (ori.form === 'lantern') ori.vy = Math.min(ori.vy - 0.42, 1.2);
     }
   }
 
-  // Solid colliders (platforms + closed gate)
   const solids = [...platforms, { x: gate.x, y: gate.y, w: gate.w, h: gate.h }];
 
-  // Horizontal move & collide
   ori.x += ori.vx;
   if (ori.x < 0) ori.x = 0;
   if (ori.x + ori.w > WORLD_W) ori.x = WORLD_W - ori.w;
@@ -251,7 +241,6 @@ function update() {
     }
   }
 
-  // Vertical move & collide
   ori.y += ori.vy;
   ori.onGround = false;
   for (const s of solids) {
@@ -261,23 +250,19 @@ function update() {
     }
   }
 
-  // Checkpoints
-  if (ori.onGround && ori.x > 960 && ori.spawnX < 960) { ori.spawnX = 990; ori.spawnY = 290; }
+  if (ori.onGround && ori.x > 950 && ori.spawnX < 950) { ori.spawnX = 980; ori.spawnY = 300; }
   if (ori.onGround && ori.x > 1320 && ori.spawnX < 1320) { ori.spawnX = 1340; ori.spawnY = 360; }
 
-  // Fell off? Gently pop back to last checkpoint
   if (ori.y > H + 60) {
     ori.x = ori.spawnX; ori.y = ori.spawnY; ori.vx = 0; ori.vy = 0;
   }
 
-  // Floor Switch (Box form presses it and locks gate open)
   if (rectsOverlap(ori, floorSwitch) && ori.form === 'box') {
     floorSwitch.pressed = true;
   }
   const targetGateY = floorSwitch.pressed ? gate.openY : gate.closedY;
   gate.y += (targetGateY - gate.y) * 0.1;
 
-  // Collect Stars
   for (const st of stars) {
     if (!st.got && Math.hypot((ori.x + ori.w/2) - st.x, (ori.y + ori.h/2) - st.y) < 38) {
       st.got = true;
@@ -285,7 +270,6 @@ function update() {
     }
   }
 
-  // Reach Exit Window
   if (rectsOverlap(ori, exitWindow)) {
     won = true;
     const count = stars.filter(s => s.got).length;
@@ -293,7 +277,6 @@ function update() {
     document.getElementById('win-overlay').style.display = 'flex';
   }
 
-  // Smooth Camera
   const targetCam = Math.max(0, Math.min(WORLD_W - W, ori.x - W * 0.35));
   camX += (targetCam - camX) * 0.12;
 }
@@ -305,7 +288,6 @@ function draw() {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
-  // Chalk moon & stars
   ctx.fillStyle = '#fff3c4';
   ctx.beginPath(); ctx.arc(780 - camX * 0.08, 85, 34, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#1b2642';
@@ -322,7 +304,7 @@ function draw() {
   ctx.save();
   ctx.translate(-camX, 0);
 
-  // Wind Updrafts + subtle Crane icon hint
+  // Wind Updrafts
   ctx.font = '24px sans-serif';
   ctx.textAlign = 'center';
   for (const w of winds) {
@@ -350,11 +332,21 @@ function draw() {
     ctx.strokeRect(p.x, p.y, p.w, p.h);
   }
 
-  // Floor Switch + subtle Box icon hint
+  // Glowing Echo Thread connecting Switch -> Gate
+  ctx.strokeStyle = floorSwitch.pressed ? '#52b788' : 'rgba(255, 209, 102, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(floorSwitch.x + floorSwitch.w / 2, floorSwitch.y + 6);
+  ctx.lineTo(gate.x + gate.w / 2, gate.y + gate.h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Floor Switch + Box hint
   ctx.fillStyle = floorSwitch.pressed ? '#52b788' : '#e76f51';
   ctx.fillRect(floorSwitch.x, floorSwitch.y + (floorSwitch.pressed ? 6 : 0), floorSwitch.w, floorSwitch.pressed ? 6 : 12);
   if (!floorSwitch.pressed) {
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ctx.fillText('📦', floorSwitch.x + floorSwitch.w / 2, floorSwitch.y - 16 + Math.sin(tick * 0.08) * 4);
   }
 
