@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Echo Thread — Twiggletail</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body {
+      margin: 0; padding: 0; background: #141a2b; color: #fff8e7;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; overflow: hidden;
+    }
+    #game-wrap {
+      position: relative; width: 100%; max-width: 960px; aspect-ratio: 16 / 9;
+      background: #1b243b; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5); border: 3px solid #394867;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    #hud {
+      position: absolute; top: 10px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; font-weight: 700; font-size: 16px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    }
+    .pill {
+      background: rgba(20, 26, 43, 0.72); padding: 6px 12px;
+      border-radius: 20px; border: 1px solid rgba(255, 220, 150, 0.35);
+    }
+    #controls {
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      pointer-events: none;
+    }
+    .ctrl-group { display: flex; gap: 8px; pointer-events: auto; }
+    .btn {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(255, 244, 214, 0.16); border: 2px solid rgba(255, 230, 170, 0.45);
+      color: #fff8e7; font-size: 20px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px); cursor: pointer;
+    }
+    .btn:active, .btn.active {
+      background: rgba(255, 200, 90, 0.45); border-color: #ffd166; transform: scale(0.95);
+    }
+    .form-btn { width: 52px; height: 52px; font-size: 13px; border-radius: 14px; flex-direction: column; gap: 2px; }
+    #win-overlay {
+      position: absolute; inset: 0; background: rgba(16, 22, 38, 0.85);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 14px; z-index: 10;
+    }
+    #win-overlay h1 { margin: 0; color: #ffd166; font-size: 32px; }
+    #win-overlay button {
+      padding: 12px 26px; border-radius: 24px; border: none;
+      background: #ffd166; color: #1b243b; font-size: 18px; font-weight: 800; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="hud">
+      <div class="pill" id="form-label">Form: Lantern</div>
+      <div class="pill" id="star-label">★ 0 / 3</div>
+    </div>
+
+    <div id="controls">
+      <div class="ctrl-group">
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-right">▶</div>
+      </div>
+      <div class="ctrl-group">
+        <div class="btn form-btn active" id="btn-lantern"><span>🏮</span></div>
+        <div class="btn form-btn" id="btn-crane"><span>🕊️</span></div>
+        <div class="btn form-btn" id="btn-box"><span>📦</span></div>
+        <div class="btn" id="btn-jump">▲</div>
+      </div>
+    </div>
+
+    <div id="win-overlay">
+      <h1>Level 1 Complete!</h1>
+      <p id="win-stats" style="margin:0; font-size:18px; color:#e0e6f8;"></p>
+      <button onclick="resetGame()">Play Again</button>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = 960, H = 540, WORLD_W = 2400;
+
+const keys = { left: false, right: false, jump: false };
+let camX = 0, won = false, tick = 0;
+
+// Player (Ori)
+const ori = {
+  x: 80, y: 340, w: 36, h: 42, vx: 0, vy: 0,
+  onGround: false, form: 'lantern', // 'lantern' | 'crane' | 'box'
+  spawnX: 80, spawnY: 340, facing: 1
+};
+
+// Level 1: The Craft Room Escape
+const platforms = [
+  { x: 0, y: 440, w: 460, h: 120 },        // Starting craft table
+  { x: 540, y: 400, w: 220, h: 140 },      // Tape roll step
+  { x: 960, y: 340, w: 280, h: 200 },      // Ruler ledge (glide over wind)
+  { x: 1280, y: 420, w: 460, h: 120 },     // Switch & Gate desk
+  { x: 1800, y: 350, w: 220, h: 190 },     // High shelf
+  { x: 2080, y: 290, w: 320, h: 250 }      // Window sill exit
+];
+
+// Updraft wind zones (Crane rises here!)
+const winds = [
+  { x: 780, y: 120, w: 150, h: 420 },
+  { x: 1980, y: 100, w: 90, h: 440 }
+];
+
+// Thumbtack floor switch (requires BOX form to hold down)
+const floorSwitch = { x: 1410, y: 408, w: 54, h: 12, pressed: false };
+const gate = { x: 1620, y: 270, w: 28, h: 150, openY: 140, closedY: 270 };
+
+// Collectible Origami Stars
+let stars = [];
+function initStars() {
+  stars = [
+    { x: 650, y: 340, got: false },
+    { x: 855, y: 190, got: false },
+    { x: 1910, y: 290, got: false }
+  ];
+}
+initStars();
+
+const exitWindow = { x: 2240, y: 170, w: 80, h: 120 };
+
+// Background chalk stars
+const bgStars = Array.from({ length: 45 }, (_, i) => ({
+  x: (i * 173) % WORLD_W, y: 30 + (i * 67) % 240, r: 1.5 + (i % 3)
+}));
+
+function setForm(f) {
+  ori.form = f;
+  document.getElementById('form-label').textContent =
+    'Form: ' + f.charAt(0).toUpperCase() + f.slice(1);
+  ['lantern', 'crane', 'box'].forEach(id => {
+    document.getElementById('btn-' + id).classList.toggle('active', id === f);
+  });
+}
+
+function resetGame() {
+  ori.x = 80; ori.y = 340; ori.vx = 0; ori.vy = 0;
+  ori.spawnX = 80; ori.spawnY = 340;
+  setForm('lantern');
+  floorSwitch.pressed = false;
+  gate.y = gate.closedY;
+  initStars();
+  won = false;
+  document.getElementById('win-overlay').style.display = 'none';
+  updateStarHUD();
+}
+
+function updateStarHUD() {
+  const count = stars.filter(s => s.got).length;
+  document.getElementById('star-label').textContent = `★ ${count} / ${stars.length}`;
+}
+
+// Input bindings (Keyboard + Tablet Touch)
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = true;
+  if (e.key === '1') setForm('lantern');
+  if (e.key === '2') setForm('crane');
+  if (e.key === '3') setForm('box');
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+});
+
+function bindHold(id, keyName) {
+  const el = document.getElementById(id);
+  const on = e => { e.preventDefault(); keys[keyName] = true; el.classList.add('active'); };
+  const off = e => { e.preventDefault(); keys[keyName] = false; el.classList.remove('active'); };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off);
+  el.addEventListener('pointerleave', off);
+  el.addEventListener('pointercancel', off);
+}
+bindHold('btn-left', 'left');
+bindHold('btn-right', 'right');
+bindHold('btn-jump', 'jump');
+document.getElementById('btn-lantern').addEventListener('pointerdown', e => { e.preventDefault(); setForm('lantern'); });
+document.getElementById('btn-crane').addEventListener('pointerdown', e => { e.preventDefault(); setForm('crane'); });
+document.getElementById('btn-box').addEventListener('pointerdown', e => { e.preventDefault(); setForm('box'); });
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function update() {
+  if (won) return;
+  tick++;
+
+  // Movement speed by form
+  const speed = ori.form === 'box' ? 2.4 : ori.form === 'crane' ? 4.8 : 4.2;
+  if (keys.left) { ori.vx = -speed; ori.facing = -1; }
+  else if (keys.right) { ori.vx = speed; ori.facing = 1; }
+  else { ori.vx *= 0.78; }
+
+  // Jump
+  if (keys.jump && ori.onGround) {
+    ori.vy = ori.form === 'box' ? -7.2 : -11.2;
+    ori.onGround = false;
+  }
+
+  // Gravity & Crane Glide
+  let grav = ori.form === 'box' ? 0.75 : 0.5;
+  ori.vy += grav;
+  if (ori.form === 'crane' && ori.vy > 1.8) ori.vy = 1.8;
+
+  // Wind Updrafts
+  for (const w of winds) {
+    if (rectsOverlap(ori, w)) {
+      if (ori.form === 'crane') ori.vy = Math.max(ori.vy - 1.1, -6.5);
+      else if (ori.form === 'lantern') ori.vy -= 0.25;
+    }
+  }
+
+  // Solid colliders (platforms + closed gate)
+  const solids = [...platforms, { x: gate.x, y: gate.y, w: gate.w, h: gate.h }];
+
+  // Horizontal move & collide
+  ori.x += ori.vx;
+  if (ori.x < 0) ori.x = 0;
+  if (ori.x + ori.w > WORLD_W) ori.x = WORLD_W - ori.w;
+  for (const s of solids) {
+    if (rectsOverlap(ori, s)) {
+      if (ori.vx > 0) ori.x = s.x - ori.w;
+      else if (ori.vx < 0) ori.x = s.x + s.w;
+      ori.vx = 0;
+    }
+  }
+
+  // Vertical move & collide
+  ori.y += ori.vy;
+  ori.onGround = false;
+  for (const s of solids) {
+    if (rectsOverlap(ori, s)) {
+      if (ori.vy > 0) { ori.y = s.y - ori.h; ori.vy = 0; ori.onGround = true; }
+      else if (ori.vy < 0) { ori.y = s.y + s.h; ori.vy = 0; }
+    }
+  }
+
+  // Checkpoints (gentle kid-friendly respawn)
+  if (ori.onGround && ori.x > 980 && ori.spawnX < 980) { ori.spawnX = 1020; ori.spawnY = 280; }
+  if (ori.onGround && ori.x > 1320 && ori.spawnX < 1320) { ori.spawnX = 1340; ori.spawnY = 360; }
+
+  // Fell off? Gently pop back to last checkpoint
+  if (ori.y > H + 60) {
+    ori.x = ori.spawnX; ori.y = ori.spawnY; ori.vx = 0; ori.vy = 0;
+  }
+
+  // Floor Switch (Box form presses it and locks gate open)
+  if (rectsOverlap(ori, floorSwitch) && ori.form === 'box') {
+    floorSwitch.pressed = true;
+  }
+  const targetGateY = floorSwitch.pressed ? gate.openY : gate.closedY;
+  gate.y += (targetGateY - gate.y) * 0.1;
+
+  // Collect Stars
+  for (const st of stars) {
+    if (!st.got && Math.hypot((ori.x + ori.w/2) - st.x, (ori.y + ori.h/2) - st.y) < 34) {
+      st.got = true;
+      updateStarHUD();
+    }
+  }
+
+  // Reach Exit Window
+  if (rectsOverlap(ori, exitWindow)) {
+    won = true;
+    const count = stars.filter(s => s.got).length;
+    document.getElementById('win-stats').textContent = `You collected ${count} of ${stars.length} Origami Stars!`;
+    document.getElementById('win-overlay').style.display = 'flex';
+  }
+
+  // Smooth Camera
+  const targetCam = Math.max(0, Math.min(WORLD_W - W, ori.x - W * 0.35));
+  camX += (targetCam - camX) * 0.12;
+}
+
+function draw() {
+  // Twilight paper sky
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#162038');
+  sky.addColorStop(1, '#283655');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Chalk moon & stars (parallax)
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.arc(780 - camX * 0.08, 85, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1b2642';
+  ctx.beginPath();
+  ctx.arc(792 - camX * 0.08, 78, 30, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 243, 196, 0.75)';
+  for (const s of bgStars) {
+    const sx = s.x - camX * 0.25;
+    if (sx > -10 && sx < W + 10) {
+      ctx.beginPath(); ctx.arc(sx, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.save();
+  ctx.translate(-camX, 0);
+
+  // Wind Updrafts
+  for (const w of winds) {
+    ctx.fillStyle = 'rgba(160, 220, 255, 0.08)';
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.strokeStyle = 'rgba(180, 235, 255, 0.45)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const lx = w.x + 20 + i * (w.w / 4);
+      const ly = w.y + w.h - ((tick * 3 + i * 95) % w.h);
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly - 36); ctx.stroke();
+    }
+  }
+
+  // Cardboard Platforms
+  for (const p of platforms) {
+    ctx.fillStyle = '#b08968';
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = '#d4a373';
+    ctx.fillRect(p.x, p.y, p.w, 12);
+    ctx.strokeStyle = '#7f5539';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+  }
+
+  // Floor Switch
+  ctx.fillStyle = floorSwitch.pressed ? '#52b788' : '#e76f51';
+  ctx.fillRect(floorSwitch.x, floorSwitch.y + (floorSwitch.pressed ? 6 : 0), floorSwitch.w, floorSwitch.pressed ? 6 : 12);
+
+  // Cardboard Gate
+  ctx.fillStyle = '#8d6e63';
+  ctx.fillRect(gate.x, gate.y, gate.w, gate.h);
+  ctx.strokeStyle = '#4e342e';
+  ctx.strokeRect(gate.x, gate.y, gate.w, gate.h);
+
+  // Exit Window
+  ctx.fillStyle = 'rgba(255, 224, 130, 0.25)';
+  ctx.fillRect(exitWindow.x, exitWindow.y, exitWindow.w, exitWindow.h);
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(exitWindow.x, exitWindow.y, exitWindow.w, exitWindow.h);
+
+  // Collectible Origami Stars
+  for (const st of stars) {
+    if (st.got) continue;
+    const bob = Math.sin(tick * 0.08 + st.x) * 5;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(st.x, st.y + bob, 11, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Draw Ori (changes visual shape by form!)
+  const cx = ori.x + ori.w / 2, cy = ori.y + ori.h / 2;
+  // Soft glow
+  const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 52);
+  glow.addColorStop(0, 'rgba(255, 209, 102, 0.55)');
+  glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.fill();
+
+  if (ori.form === 'lantern') {
+    ctx.fillStyle = '#ffb703';
+    ctx.beginPath();
+    ctx.moveTo(cx, ori.y);
+    ctx.lineTo(ori.x + ori.w, cy);
+    ctx.lineTo(cx, ori.y + ori.h);
+    ctx.lineTo(ori.x, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2; ctx.stroke();
+  } else if (ori.form === 'crane') {
+    ctx.fillStyle = '#fefae0';
+    ctx.beginPath();
+    ctx.moveTo(ori.x, cy + 4);
+    ctx.lineTo(cx, ori.y + 4);
+    ctx.lineTo(ori.x + ori.w + 6, cy + 4);
+    ctx.lineTo(cx, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 2; ctx.stroke();
+  } else {
+    ctx.fillStyle = '#e09f3e';
+    ctx.fillRect(ori.x, ori.y + 6, ori.w, ori.h - 6);
+    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2;
+    ctx.strokeRect(ori.x, ori.y + 6, ori.w, ori.h - 6);
+  }
+
+  ctx.restore();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
