@@ -2,871 +2,383 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Echo Thread — Twiggletail</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggletail — Cozy Adventures for Kids</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; padding: 0; background: #101626; color: #fff8e7;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      height: 100vh; overflow: hidden;
+      margin: 0; padding: 0; min-height: 100vh;
+      background: radial-gradient(circle at 50% 10%, #26355e 0%, #141c36 55%, #0c1224 100%);
+      color: #fff8e7;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      display: flex; flex-direction: column; align-items: center;
     }
-    #game-wrap {
-      position: relative; width: 100%; max-width: 960px; aspect-ratio: 16 / 9;
-      background: #1b243b; border-radius: 14px; overflow: hidden;
-      box-shadow: 0 14px 44px rgba(0,0,0,0.55); border: 3px solid #394867;
-    }
-    canvas { width: 100%; height: 100%; display: block; }
-    #hud {
-      position: absolute; top: 10px; left: 12px; right: 12px;
-      display: none; justify-content: space-between; align-items: center;
-      pointer-events: none; font-weight: 700; font-size: 14px;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.6); z-index: 4; flex-wrap: wrap; gap: 6px;
-    }
-    .hud-group { display: flex; gap: 6px; align-items: center; }
-    .pill {
-      background: rgba(20, 26, 43, 0.78); padding: 5px 11px;
-      border-radius: 20px; border: 1px solid rgba(255, 220, 150, 0.35);
-    }
-    .power-pill {
-      background: rgba(255, 183, 3, 0.25); border-color: #ffd166; color: #ffd166;
-      display: none;
-    }
-    .icon-pill { pointer-events: auto; cursor: pointer; font-size: 15px; padding: 5px 10px; }
-    #controls {
-      position: absolute; bottom: 12px; left: 12px; right: 12px;
-      display: none; justify-content: space-between; align-items: flex-end;
-      pointer-events: none; z-index: 4;
-    }
-    .ctrl-group { display: flex; gap: 8px; pointer-events: auto; }
-    .btn {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: rgba(255, 244, 214, 0.16); border: 2px solid rgba(255, 230, 170, 0.45);
-      color: #fff8e7; font-size: 20px; font-weight: bold;
-      display: flex; align-items: center; justify-content: center;
-      backdrop-filter: blur(4px); cursor: pointer;
-    }
-    .btn:active, .btn.active {
-      background: rgba(255, 200, 90, 0.48); border-color: #ffd166; transform: scale(0.94);
-    }
-    .form-btn { width: 52px; height: 52px; font-size: 20px; border-radius: 14px; }
 
-    /* Overlays */
-    .overlay {
-      position: absolute; inset: 0; background: rgba(16, 22, 38, 0.86);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; gap: 14px; z-index: 10; padding: 20px;
-      backdrop-filter: blur(3px);
+    /* Twinkling Starry Background */
+    #starfield {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
     }
-    .studio-tag {
-      font-size: 13px; letter-spacing: 3px; text-transform: uppercase;
-      color: #a8dadc; font-weight: 700; margin: 0;
+    .star {
+      position: absolute; background: #fff3c4; border-radius: 50%;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
+      opacity: 0.7;
     }
-    .game-title {
-      margin: 0; font-size: 42px; color: #ffd166; letter-spacing: 1px;
-      text-shadow: 0 4px 18px rgba(255, 209, 102, 0.35);
+    @keyframes twinkle {
+      from { opacity: 0.2; transform: scale(0.8); }
+      to { opacity: 0.95; transform: scale(1.2); }
     }
-    .subtitle { margin: 0; font-size: 16px; color: #dce4f7; max-width: 480px; }
-    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
-    .action-btn {
-      padding: 12px 26px; border-radius: 26px; border: none;
-      background: #ffd166; color: #162038; font-size: 17px; font-weight: 800;
-      cursor: pointer; box-shadow: 0 4px 14px rgba(255, 209, 102, 0.3);
+
+    /* Top Bar & Hanging Lanterns */
+    header {
+      position: relative; z-index: 2; width: 100%; max-width: 1020px;
+      padding: 20px 20px 10px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
     }
-    .action-btn.secondary {
-      background: rgba(255, 248, 231, 0.14); color: #fff8e7;
-      border: 2px solid rgba(255, 230, 170, 0.45); box-shadow: none;
+    .top-bar {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px;
     }
-    .action-btn:active { transform: scale(0.96); }
+    .pill-btn {
+      background: rgba(255, 243, 196, 0.12);
+      border: 2px solid rgba(255, 209, 102, 0.45);
+      color: #fff3c4; padding: 8px 16px; border-radius: 24px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(4px); transition: transform 0.15s, background 0.15s;
+    }
+    .pill-btn:active { transform: scale(0.95); background: rgba(255, 209, 102, 0.25); }
+
+    .lantern-row {
+      display: flex; justify-content: center; gap: 38px; margin-bottom: 4px;
+      pointer-events: none;
+    }
+    .lantern {
+      font-size: 26px; filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.85));
+      animation: sway 4s ease-in-out infinite alternate;
+    }
+    .lantern:nth-child(2) { animation-delay: -1.3s; font-size: 22px; }
+    .lantern:nth-child(3) { animation-delay: -2.6s; }
+    @keyframes sway {
+      from { transform: rotate(-6deg) translateY(0); }
+      to { transform: rotate(6deg) translateY(3px); }
+    }
+
+    .brand-title {
+      margin: 4px 0 6px; font-size: clamp(36px, 6vw, 54px);
+      font-weight: 900; letter-spacing: 3px; color: #ffd166;
+      text-shadow: 0 4px 20px rgba(255, 209, 102, 0.4), 0 2px 0 #7f5539;
+    }
+    .brand-ribbon {
+      display: inline-block; background: rgba(255, 243, 196, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.4);
+      padding: 6px 20px; border-radius: 20px;
+      font-size: 14px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: #fde8b3;
+    }
+
+    /* 2x2 Game Grid */
+    main {
+      position: relative; z-index: 2; width: 100%; max-width: 980px;
+      padding: 24px 20px 36px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+    }
+    @media (max-width: 680px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .game-card {
+      position: relative; border-radius: 20px; overflow: hidden;
+      background: #1b243b;
+      border: 3px solid rgba(255, 214, 112, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex; flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: #ffd166;
+      box-shadow: 0 16px 40px rgba(255, 209, 102, 0.2);
+    }
+    .game-card.coming-soon {
+      border-color: rgba(168, 218, 220, 0.3);
+    }
+
+    .card-art {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+    }
+    .card-art svg { width: 100%; height: 100%; display: block; }
+
+    .badge {
+      position: absolute; top: 12px; right: 12px;
+      padding: 5px 12px; border-radius: 16px; font-size: 12px; font-weight: 800;
+      letter-spacing: 0.8px; text-transform: uppercase;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    }
+    .badge.live { background: #52b788; color: #0b2016; }
+    .badge.soon { background: rgba(20, 28, 54, 0.85); color: #a8dadc; border: 1px solid rgba(168, 218, 220, 0.45); }
+
+    .card-body {
+      padding: 16px 18px 20px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+      background: linear-gradient(180deg, rgba(27,36,59,0.95) 0%, #151d33 100%);
+      flex: 1;
+    }
+    .card-title {
+      margin: 0; font-size: 22px; font-weight: 800; color: #fff3c4;
+    }
+    .card-desc {
+      margin: 0 0 8px; font-size: 14px; color: #c9d6f0; line-height: 1.4;
+    }
+
+    .play-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 32px; border-radius: 26px; border: none;
+      background: linear-gradient(180deg, #ffe082 0%, #ffb703 100%);
+      color: #1b243b; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;
+      text-decoration: none; cursor: pointer;
+      box-shadow: 0 4px 0 #b57c00, 0 6px 16px rgba(255, 183, 3, 0.35);
+      transition: transform 0.12s;
+    }
+    .play-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b57c00; }
+
+    .play-btn.soon-btn {
+      background: rgba(255, 248, 231, 0.1); color: #b8c7e6;
+      border: 2px solid rgba(184, 199, 230, 0.3);
+      box-shadow: none; font-size: 15px;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(90px);
+      background: #1b243b; color: #fff3c4; border: 2px solid #ffd166;
+      padding: 12px 22px; border-radius: 28px; font-size: 15px; font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 20;
+      transition: transform 0.25s ease; text-align: center; max-width: 90%;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    footer {
+      position: relative; z-index: 2; width: 100%;
+      padding: 18px 20px 28px; text-align: center;
+      font-size: 13px; color: #9fb0d4;
+      border-top: 1px solid rgba(255, 243, 196, 0.1);
+    }
+    footer strong { color: #ffd166; }
   </style>
 </head>
 <body>
-  <div id="game-wrap">
-    <canvas id="game" width="960" height="540"></canvas>
+  <div id="starfield"></div>
 
-    <!-- HUD -->
-    <div id="hud">
-      <div class="hud-group">
-        <div class="pill" id="level-label">Level 1</div>
-        <div class="pill" id="hearts-label">❤️❤️❤️</div>
-        <div class="pill power-pill" id="power-label">⚡ Super Spark</div>
-      </div>
-      <div class="hud-group">
-        <div class="pill" id="score-label">Score: 0</div>
-        <div class="pill" id="star-label">★ 0 / 6</div>
-        <div class="pill icon-pill" id="btn-sound" onclick="toggleSound()">🔊</div>
-        <div class="pill icon-pill" onclick="showTitle()">🏠</div>
-      </div>
+  <header>
+    <div class="top-bar">
+      <div class="pill-btn" onclick="showToast('100% Free, Ad-Free & Child-Safe Browser Games!')">🛡️ Safe for Kids</div>
+      <button class="pill-btn" id="sound-btn" onclick="toggleSound()">🔊 Sound: ON</button>
     </div>
 
-    <!-- Touch Controls -->
-    <div id="controls">
-      <div class="ctrl-group">
-        <div class="btn" id="btn-left">◀</div>
-        <div class="btn" id="btn-right">▶</div>
-      </div>
-      <div class="ctrl-group">
-        <div class="btn form-btn active" id="btn-lantern">🏮</div>
-        <div class="btn form-btn" id="btn-crane">🕊️</div>
-        <div class="btn form-btn" id="btn-box">📦</div>
-        <div class="btn form-btn" id="btn-boat" style="display:none;">⛵</div>
-        <div class="btn" id="btn-jump">▲</div>
-      </div>
+    <div class="lantern-row">
+      <span class="lantern">🏮</span>
+      <span class="lantern">✨</span>
+      <span class="lantern">🏮</span>
     </div>
 
-    <!-- Title Screen -->
-    <div class="overlay" id="title-overlay">
-      <p class="studio-tag">Twiggletail Presents</p>
-      <h1 class="game-title">ECHO THREAD</h1>
-      <p class="subtitle">Fold into a Lantern, Crane, Box, or Boat. Collect powers, clear 8 hurdles, and reach the window in 3 attempts!</p>
-      <div class="btn-row">
-        <button class="action-btn" onclick="startLevel(0)">▶ Play Level 1</button>
-        <button class="action-btn secondary" onclick="startLevel(1)">⛵ Level 2: Rainy Gutter</button>
-      </div>
-    </div>
+    <h1 class="brand-title">TWIGGLETAIL</h1>
+    <div class="brand-ribbon">Cozy Adventures for Kids</div>
+  </header>
 
-    <!-- Win Screen -->
-    <div class="overlay" id="win-overlay" style="display:none;">
-      <h1 class="game-title" id="win-title" style="font-size:34px;">Level Complete!</h1>
-      <p class="subtitle" id="win-stats"></p>
-      <div class="btn-row">
-        <button class="action-btn" id="btn-next-level" onclick="nextLevel()">Next Level →</button>
-        <button class="action-btn secondary" onclick="startLevel(currentLevel)">Replay</button>
-        <button class="action-btn secondary" onclick="showTitle()">Title</button>
+  <main>
+    <!-- GAME 1: ECHO THREAD (LIVE) -->
+    <article class="game-card">
+      <div class="card-art">
+        <span class="badge live">Play Now</span>
+        <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#162038"/><stop offset="100%" stop-color="#2e4066"/>
+            </linearGradient>
+            <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffd166" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="400" height="225" fill="url(#sky1)"/>
+          <circle cx="330" cy="45" r="22" fill="#fff3c4"/>
+          <circle cx="338" cy="40" r="19" fill="#1b2642"/>
+          <!-- Paper City Silhouettes -->
+          <rect x="20" y="120" width="60" height="105" fill="#7f5539"/>
+          <polygon points="15,120 50,90 85,120" fill="#b08968"/>
+          <rect x="290" y="105" width="75" height="120" fill="#8d6e63"/>
+          <polygon points="285,105 327,72 370,105" fill="#d4a373"/>
+          <!-- Cardboard Bridge -->
+          <rect x="0" y="175" width="400" height="50" fill="#b08968"/>
+          <rect x="0" y="175" width="400" height="10" fill="#d4a373"/>
+          <!-- Glowing Echo Thread -->
+          <path d="M 195 140 Q 250 95 315 135" fill="none" stroke="#ffd166" stroke-width="3" stroke-dasharray="6 5"/>
+          <!-- Ori the Origami Lantern -->
+          <circle cx="175" cy="142" r="45" fill="url(#glow1)"/>
+          <polygon points="175,112 198,142 175,172 152,142" fill="#ffb703" stroke="#fff3b0" stroke-width="2.5"/>
+          <circle cx="169" cy="140" r="2.5" fill="#1b243b"/>
+          <circle cx="181" cy="140" r="2.5" fill="#1b243b"/>
+        </svg>
       </div>
-    </div>
+      <div class="card-body">
+        <h2 class="card-title">Echo Thread</h2>
+        <p class="card-desc">Fold into a Lantern, Crane, Box, or Boat to explore a sleeping paper city.</p>
+        <a class="play-btn" href="https://twiggletail.github.io/echo-thread/" onclick="playChime()">PLAY ▶</a>
+      </div>
+    </article>
 
-    <!-- Game Over Screen (3 Attempts Used) -->
-    <div class="overlay" id="gameover-overlay" style="display:none;">
-      <h1 class="game-title" style="font-size:36px; color:#ff758f;">Out of Attempts!</h1>
-      <p class="subtitle" id="gameover-stats">You used all 3 attempts. Give it another try!</p>
-      <div class="btn-row">
-        <button class="action-btn" onclick="startLevel(currentLevel)">🔄 Retry Level</button>
-        <button class="action-btn secondary" onclick="showTitle()">Title</button>
+    <!-- GAME 2: PUDDLE JUMPERS (COMING SOON) -->
+    <article class="game-card coming-soon">
+      <div class="card-art">
+        <span class="badge soon">Coming Soon</span>
+        <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
+          <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#8ecae6"/><stop offset="100%" stop-color="#caf0f8"/>
+          </linearGradient>
+          <rect width="400" height="225" fill="url(#sky2)"/>
+          <!-- Backyard Grass & Pond -->
+          <ellipse cx="200" cy="185" rx="230" ry="75" fill="#48cae4"/>
+          <ellipse cx="95" cy="175" rx="34" ry="12" fill="#52b788"/>
+          <ellipse cx="315" cy="185" rx="40" ry="14" fill="#40916c"/>
+          <!-- Paper Boat -->
+          <polygon points="155,155 245,155 230,178 170,178" fill="#ffffff" stroke="#90e0ef" stroke-width="2"/>
+          <polygon points="200,115 225,155 175,155" fill="#f8f9fa" stroke="#90e0ef" stroke-width="2"/>
+          <!-- Little Pond Frog -->
+          <circle cx="200" cy="142" r="14" fill="#52b788"/>
+          <circle cx="194" cy="133" r="4.5" fill="#52b788"/>
+          <circle cx="206" cy="133" r="4.5" fill="#52b788"/>
+          <circle cx="194" cy="133" r="2" fill="#1b243b"/>
+          <circle cx="206" cy="133" r="2" fill="#1b243b"/>
+        </svg>
       </div>
-    </div>
-  </div>
+      <div class="card-body">
+        <h2 class="card-title">Puddle Jumpers</h2>
+        <p class="card-desc">Team up as a paper boat and a pond frog across a giant rainy backyard.</p>
+        <button class="play-btn soon-btn" onclick="comingSoon('Puddle Jumpers')">✨ Coming Soon</button>
+      </div>
+    </article>
+
+    <!-- GAME 3: SHADOW WEAVER (COMING SOON) -->
+    <article class="game-card coming-soon">
+      <div class="card-art">
+        <span class="badge soon">Coming Soon</span>
+        <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
+          <rect width="400" height="225" fill="#2b213a"/>
+          <!-- Warm Lamp Cone -->
+          <polygon points="75,155 370,35 370,225 75,200" fill="#ffb703" opacity="0.22"/>
+          <!-- Bedside Lamp -->
+          <rect x="52" y="160" width="16" height="45" fill="#7f5539"/>
+          <polygon points="35,160 85,160 72,125 48,125" fill="#ffd166"/>
+          <!-- Shadow Bridge & Toy Silhouettes -->
+          <rect x="135" y="150" width="90" height="12" rx="4" fill="#140f1f"/>
+          <rect x="245" y="120" width="90" height="12" rx="4" fill="#140f1f"/>
+          <circle cx="170" cy="134" r="16" fill="#140f1f"/>
+          <circle cx="285" cy="102" r="14" fill="#140f1f"/>
+          <!-- Glowing Firefly -->
+          <circle cx="235" cy="82" r="18" fill="#ffd166" opacity="0.35"/>
+          <circle cx="235" cy="82" r="6" fill="#fff3b0"/>
+          <path d="M 200 95 Q 218 90 232 84" fill="none" stroke="#ffd166" stroke-width="2" stroke-dasharray="4 4"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">Shadow Weaver</h2>
+        <p class="card-desc">Guide a glowing firefly by turning toy shadows into magical bridges.</p>
+        <button class="play-btn soon-btn" onclick="comingSoon('Shadow Weaver')">✨ Coming Soon</button>
+      </div>
+    </article>
+
+    <!-- GAME 4: SEEDLING EXPRESS (COMING SOON) -->
+    <article class="game-card coming-soon">
+      <div class="card-art">
+        <span class="badge soon">Coming Soon</span>
+        <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
+          <linearGradient id="sky4" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fde4cf"/><stop offset="100%" stop-color="#ffcfd2"/>
+          </linearGradient>
+          <rect width="400" height="225" fill="url(#sky4)"/>
+          <!-- Rolling Hills -->
+          <ellipse cx="110" cy="215" rx="180" ry="65" fill="#90be6d"/>
+          <ellipse cx="310" cy="220" rx="190" ry="75" fill="#f9c74f"/>
+          <!-- Wind Swirl -->
+          <path d="M 60 115 Q 150 75 240 110 T 360 85" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7"/>
+          <!-- Dandelion Seed -->
+          <circle cx="185" cy="95" r="24" fill="#ffffff" opacity="0.9"/>
+          <line x1="185" y1="119" x2="178" y2="150" stroke="#7f5539" stroke-width="3"/>
+          <circle cx="179" cy="94" r="2.5" fill="#2b2d42"/>
+          <circle cx="191" cy="94" r="2.5" fill="#2b2d42"/>
+          <!-- Colorful Kite -->
+          <polygon points="315,45 332,62 315,79 298,62" fill="#f94144"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">Seedling Express</h2>
+        <p class="card-desc">Ride gentle autumn breezes as a cheerful dandelion seed across the hills.</p>
+        <button class="play-btn soon-btn" onclick="comingSoon('Seedling Express')">✨ Coming Soon</button>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <strong>Twiggletail</strong> • Handcrafted Adventures for Kids Worldwide • 100% Free • No Ads • Instant Browser Play
+  </footer>
+
+  <div id="toast"></div>
 
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const W = 960, H = 540;
+  // Generate Twinkling Stars
+  const sf = document.getElementById('starfield');
+  for (let i = 0; i < 65; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = 1.5 + Math.random() * 2.5;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.setProperty('--dur', (2 + Math.random() * 3.5) + 's');
+    sf.appendChild(s);
+  }
 
-// --- BUILT-IN WEB AUDIO SOUND ENGINE ---
-let audioCtx = null;
-let soundOn = true;
+  // Soft Web Audio Chime
+  let audioCtx = null;
+  let soundOn = true;
 
-function initAudio() {
-  if (!audioCtx) {
+  function toggleSound() {
+    soundOn = !soundOn;
+    document.getElementById('sound-btn').textContent = soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+    if (soundOn) playChime();
+  }
+
+  function playChime() {
+    if (!soundOn) return;
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
-  }
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-}
-function toggleSound() {
-  soundOn = !soundOn;
-  document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
-}
-function playTone(freq, endFreq, dur, type = 'sine', vol = 0.14) {
-  if (!soundOn) return;
-  initAudio();
-  if (!audioCtx) return;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
-  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(); osc.stop(audioCtx.currentTime + dur);
-}
-function playFold() {
-  if (!soundOn) return;
-  initAudio();
-  if (!audioCtx) return;
-  const bufferSize = audioCtx.sampleRate * 0.08;
-  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = buffer;
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = 'bandpass'; filter.frequency.value = 1800;
-  const gain = audioCtx.createGain();
-  gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
-  noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-  noise.start();
-}
-function playJump() { playTone(260, 520, 0.13, 'triangle', 0.12); }
-function playStar() {
-  playTone(660, 880, 0.11, 'sine', 0.14);
-  setTimeout(() => playTone(880, 1175, 0.18, 'sine', 0.14), 85);
-}
-function playPowerUp() {
-  [440, 554, 659, 880].forEach((n, i) => setTimeout(() => playTone(n, n * 1.05, 0.15, 'sine', 0.14), i * 65));
-}
-function playSwitch() {
-  playTone(180, 120, 0.12, 'square', 0.09);
-  setTimeout(() => playTone(440, 660, 0.18, 'triangle', 0.12), 100);
-}
-function playSplash() { playTone(380, 160, 0.16, 'sine', 0.12); }
-function playHurt() { playTone(300, 130, 0.25, 'sawtooth', 0.11); }
-function playShieldSave() { playTone(520, 780, 0.2, 'triangle', 0.14); }
-function playWin() {
-  [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => playTone(n, n * 1.02, 0.25, 'triangle', 0.15), i * 110));
-}
-
-// --- LEVEL DEFINITIONS (8 Hurdles Each, Gentle Step-ups <= 45px) ---
-const LEVELS = [
-  {
-    name: 'Level 1: Craft Room',
-    worldW: 4850,
-    rainy: false,
-    hasBoat: false,
-    skyTop: '#162038', skyBot: '#283655',
-    spawn: { x: 70, y: 340 },
-    platforms: [
-      { x: 0, y: 440, w: 420, h: 120 },         // Start table
-      { x: 500, y: 400, w: 220, h: 140 },       // Hurdle 1: First gap (+40px)
-      { x: 900, y: 360, w: 280, h: 180 },       // Hurdle 2: Wind 1 landing (+40px)
-      { x: 1240, y: 410, w: 430, h: 130 },      // Hurdle 3: Switch & Gate 1
-      { x: 1750, y: 375, w: 220, h: 165 },      // Hurdle 4: Gap + Super Spark
-      { x: 2050, y: 350, w: 210, h: 190 },      // Hurdle 4b: Second hop (+25px)
-      { x: 2450, y: 380, w: 280, h: 160 },      // Hurdle 5: Wind 2 canyon
-      { x: 3120, y: 380, w: 260, h: 160 },      // Hurdle 6: After moving platform
-      { x: 3440, y: 410, w: 450, h: 130 },      // Hurdle 7: Switch & Gate 2
-      { x: 4060, y: 365, w: 250, h: 175 },      // Hurdle 8: Final wind ledge (+45px)
-      { x: 4380, y: 325, w: 470, h: 215 }       // Exit Window sill (+40px)
-    ],
-    movers: [
-      { x: 2790, y: 380, w: 130, h: 22, minX: 2770, maxX: 2960, speed: 1.6, dir: 1 }
-    ],
-    waters: [],
-    winds: [
-      { x: 720, y: 110, w: 175, h: 430 },
-      { x: 2265, y: 110, w: 180, h: 430 },
-      { x: 3900, y: 110, w: 155, h: 430 }
-    ],
-    gates: [
-      { sw: { x: 1350, y: 398, w: 64, h: 12 }, gate: { x: 1550, y: 260, w: 28, h: 150, openY: 85, closedY: 260 } },
-      { sw: { x: 3550, y: 398, w: 64, h: 12 }, gate: { x: 3760, y: 260, w: 28, h: 150, openY: 85, closedY: 260 } }
-    ],
-    powerups: [
-      { x: 1860, y: 325, type: 'spark' },
-      { x: 3250, y: 330, type: 'shield' }
-    ],
-    checkpoints: [
-      { triggerX: 920, x: 950, y: 300 },
-      { triggerX: 1770, x: 1800, y: 315 },
-      { triggerX: 2470, x: 2500, y: 320 },
-      { triggerX: 3460, x: 3490, y: 350 }
-    ],
-    stars: [
-      { x: 610, y: 340 },
-      { x: 805, y: 235 },
-      { x: 2155, y: 290 },
-      { x: 2355, y: 230 },
-      { x: 2920, y: 310 },
-      { x: 4185, y: 300 }
-    ],
-    exit: { x: 4620, y: 205, w: 80, h: 120 }
-  },
-  {
-    name: 'Level 2: Rainy Gutter',
-    worldW: 5100,
-    rainy: true,
-    hasBoat: true,
-    skyTop: '#0f1b2e', skyBot: '#1f3a52',
-    spawn: { x: 70, y: 340 },
-    platforms: [
-      { x: 0, y: 420, w: 360, h: 120 },         // Start porch
-      { x: 700, y: 400, w: 250, h: 140 },       // Hurdle 1: After Puddle 1
-      { x: 1120, y: 355, w: 250, h: 185 },      // Hurdle 2: After Wind 1 (+45px)
-      { x: 1750, y: 400, w: 240, h: 140 },      // Hurdle 3: Island after Puddle 2
-      { x: 2060, y: 405, w: 440, h: 135 },      // Hurdle 4: Switch & Gate 1 dock
-      { x: 2900, y: 390, w: 250, h: 150 },      // Hurdle 5: After moving raft
-      { x: 3550, y: 405, w: 440, h: 135 },      // Hurdle 6 & 7: After Puddle 3 + Switch & Gate 2
-      { x: 4170, y: 365, w: 230, h: 175 },      // Hurdle 8a: Wind 2 landing (+40px)
-      { x: 4720, y: 360, w: 380, h: 180 }       // Hurdle 8b: Final Puddle exit
-    ],
-    movers: [
-      { x: 2560, y: 395, w: 135, h: 22, minX: 2540, maxX: 2740, speed: 1.7, dir: 1 }
-    ],
-    waters: [
-      { x: 360, y: 435, w: 340, h: 105, hint: true },
-      { x: 1370, y: 430, w: 380, h: 110, hint: false },
-      { x: 3150, y: 435, w: 400, h: 105, hint: false },
-      { x: 4400, y: 430, w: 320, h: 110, hint: false }
-    ],
-    winds: [
-      { x: 955, y: 110, w: 160, h: 430 },
-      { x: 4000, y: 110, w: 165, h: 430 }
-    ],
-    gates: [
-      { sw: { x: 2150, y: 393, w: 64, h: 12 }, gate: { x: 2360, y: 255, w: 28, h: 150, openY: 80, closedY: 255 } },
-      { sw: { x: 3650, y: 393, w: 64, h: 12 }, gate: { x: 3860, y: 255, w: 28, h: 150, openY: 80, closedY: 255 } }
-    ],
-    powerups: [
-      { x: 1870, y: 345, type: 'spark' },
-      { x: 3025, y: 335, type: 'shield' }
-    ],
-    checkpoints: [
-      { triggerX: 720, x: 740, y: 340 },
-      { triggerX: 1770, x: 1790, y: 340 },
-      { triggerX: 2920, x: 2940, y: 330 },
-      { triggerX: 3570, x: 3590, y: 345 }
-    ],
-    stars: [
-      { x: 530, y: 370 },
-      { x: 1035, y: 235 },
-      { x: 1560, y: 365 },
-      { x: 2700, y: 325 },
-      { x: 3350, y: 370 },
-      { x: 4560, y: 365 }
-    ],
-    exit: { x: 4920, y: 240, w: 80, h: 120 }
-  }
-];
-
-// --- GAME STATE ---
-let mode = 'title';
-let currentLevel = 0;
-let lvl = LEVELS[0];
-let camX = 0, tick = 0;
-let score = 0, attempts = 3;
-let sparkTimer = 0; // frames remaining for Super Spark
-let hasShield = false;
-
-const keys = { left: false, right: false, jump: false };
-
-const ori = {
-  x: 80, y: 340, w: 36, h: 42, vx: 0, vy: 0,
-  onGround: false, inWater: false, coyote: 0,
-  form: 'lantern', spawnX: 80, spawnY: 340, facing: 1
-};
-
-let activeMovers = [];
-let activeGates = [];
-let stars = [];
-let powerups = [];
-
-const bgStars = Array.from({ length: 85 }, (_, i) => ({
-  x: (i * 197) % 5100, y: 28 + (i * 67) % 230, r: 1.5 + (i % 3)
-}));
-const raindrops = Array.from({ length: 55 }, (_, i) => ({
-  x: (i * 97) % W, y: (i * 53) % H, speed: 6 + (i % 4)
-}));
-
-function setForm(f, silent = false) {
-  if (f === 'boat' && !lvl.hasBoat) return;
-  if (ori.form !== f && !silent) playFold();
-  ori.form = f;
-  ['lantern', 'crane', 'box', 'boat'].forEach(id => {
-    const el = document.getElementById('btn-' + id);
-    if (el) el.classList.toggle('active', id === f);
-  });
-}
-
-function updateHUD() {
-  document.getElementById('hearts-label').textContent = '❤️'.repeat(attempts) + '🖤'.repeat(3 - attempts);
-  document.getElementById('score-label').textContent = `Score: ${score}`;
-  const got = stars.filter(s => s.got).length;
-  document.getElementById('star-label').textContent = `★ ${got} / ${stars.length}`;
-
-  const pEl = document.getElementById('power-label');
-  if (sparkTimer > 0) {
-    pEl.style.display = 'inline-block';
-    pEl.textContent = `⚡ Spark ${Math.ceil(sparkTimer / 60)}s`;
-  } else if (hasShield) {
-    pEl.style.display = 'inline-block';
-    pEl.textContent = `🛡️ Shield Active`;
-  } else {
-    pEl.style.display = 'none';
-  }
-}
-
-function showTitle() {
-  mode = 'title';
-  document.getElementById('title-overlay').style.display = 'flex';
-  document.getElementById('win-overlay').style.display = 'none';
-  document.getElementById('gameover-overlay').style.display = 'none';
-  document.getElementById('hud').style.display = 'none';
-  document.getElementById('controls').style.display = 'none';
-}
-
-function startLevel(idx) {
-  initAudio();
-  currentLevel = idx;
-  lvl = LEVELS[idx];
-  mode = 'play';
-  camX = 0;
-  attempts = 3;
-  score = 0;
-  sparkTimer = 0;
-  hasShield = false;
-
-  ori.x = lvl.spawn.x; ori.y = lvl.spawn.y;
-  ori.spawnX = lvl.spawn.x; ori.spawnY = lvl.spawn.y;
-  ori.vx = 0; ori.vy = 0; ori.coyote = 0; ori.inWater = false;
-
-  activeMovers = lvl.movers.map(m => ({ ...m }));
-  activeGates = lvl.gates.map(g => ({
-    sw: { ...g.sw },
-    gate: { ...g.gate, y: g.gate.closedY },
-    pressed: false
-  }));
-  stars = lvl.stars.map(s => ({ x: s.x, y: s.y, got: false }));
-  powerups = lvl.powerups.map(p => ({ ...p, got: false }));
-
-  document.getElementById('level-label').textContent = lvl.name;
-  document.getElementById('btn-boat').style.display = lvl.hasBoat ? 'flex' : 'none';
-  setForm('lantern', true);
-  updateHUD();
-
-  document.getElementById('title-overlay').style.display = 'none';
-  document.getElementById('win-overlay').style.display = 'none';
-  document.getElementById('gameover-overlay').style.display = 'none';
-  document.getElementById('hud').style.display = 'flex';
-  document.getElementById('controls').style.display = 'flex';
-}
-
-function nextLevel() {
-  if (currentLevel + 1 < LEVELS.length) startLevel(currentLevel + 1);
-  else showTitle();
-}
-
-function handleMistake() {
-  if (hasShield) {
-    // Shield saves the attempt!
-    hasShield = false;
-    playShieldSave();
-    ori.x = ori.spawnX; ori.y = ori.spawnY; ori.vx = 0; ori.vy = 0;
-    updateHUD();
-    return;
-  }
-  attempts--;
-  playHurt();
-  updateHUD();
-  if (attempts <= 0) {
-    mode = 'gameover';
-    document.getElementById('gameover-stats').textContent = `Final Score: ${score} — You used all 3 attempts!`;
-    document.getElementById('gameover-overlay').style.display = 'flex';
-  } else {
-    ori.x = ori.spawnX; ori.y = ori.spawnY; ori.vx = 0; ori.vy = 0;
-  }
-}
-
-// --- INPUTS ---
-window.addEventListener('keydown', e => {
-  if (mode !== 'play') return;
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
-  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = true;
-  if (e.key === '1') setForm('lantern');
-  if (e.key === '2') setForm('crane');
-  if (e.key === '3') setForm('box');
-  if (e.key === '4') setForm('boat');
-});
-window.addEventListener('keyup', e => {
-  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
-  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
-  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
-});
-
-function bindHold(id, keyName) {
-  const el = document.getElementById(id);
-  const on = e => { e.preventDefault(); initAudio(); keys[keyName] = true; el.classList.add('active'); };
-  const off = e => { e.preventDefault(); keys[keyName] = false; el.classList.remove('active'); };
-  el.addEventListener('pointerdown', on);
-  el.addEventListener('pointerup', off);
-  el.addEventListener('pointerleave', off);
-  el.addEventListener('pointercancel', off);
-}
-bindHold('btn-left', 'left');
-bindHold('btn-right', 'right');
-bindHold('btn-jump', 'jump');
-['lantern', 'crane', 'box', 'boat'].forEach(f => {
-  document.getElementById('btn-' + f).addEventListener('pointerdown', e => {
-    e.preventDefault(); initAudio(); setForm(f);
-  });
-});
-
-function rectsOverlap(a, b) {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-
-// --- UPDATE ---
-function update() {
-  tick++;
-  if (mode !== 'play') return;
-
-  if (sparkTimer > 0) {
-    sparkTimer--;
-    if (sparkTimer % 30 === 0) updateHUD();
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.18);
   }
 
-  // Update Moving Platforms
-  for (const m of activeMovers) {
-    const prevX = m.x;
-    m.x += m.speed * m.dir;
-    if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
-    if (m.x >= m.maxX) { m.x = m.maxX; m.dir = -1; }
-    m.dx = m.x - prevX;
+  let toastTimer = null;
+  function showToast(msg) {
+    playChime();
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
   }
 
-  const boost = sparkTimer > 0 ? 1.28 : 1.0;
-  let speed = 4.6;
-  if (ori.form === 'box') speed = 2.8;
-  else if (ori.form === 'crane') speed = 5.2;
-  else if (ori.form === 'boat') speed = ori.inWater ? 5.0 : 3.2;
-  speed *= boost;
-
-  if (keys.left) { ori.vx = -speed; ori.facing = -1; }
-  else if (keys.right) { ori.vx = speed; ori.facing = 1; }
-  else { ori.vx *= ori.inWater ? 0.9 : 0.78; }
-
-  if (ori.onGround || ori.inWater) ori.coyote = 8;
-  else if (ori.coyote > 0) ori.coyote--;
-
-  if (keys.jump && ori.coyote > 0) {
-    const jumpBoost = sparkTimer > 0 ? 1.15 : 1.0;
-    ori.vy = (ori.form === 'box' ? -9.5 : -12.4) * jumpBoost;
-    ori.onGround = false;
-    ori.inWater = false;
-    ori.coyote = 0;
-    playJump();
+  function comingSoon(name) {
+    showToast(`✨ ${name} is being crafted! Play Echo Thread while you wait.`);
   }
-
-  let grav = ori.form === 'box' ? 0.65 : 0.46;
-  ori.vy += grav;
-  if (ori.form === 'crane' && ori.vy > 1.5) ori.vy = 1.5;
-
-  // Wind Updrafts
-  for (const w of lvl.winds) {
-    if (rectsOverlap(ori, w)) {
-      if (ori.form === 'crane') ori.vy = Math.max(ori.vy - 1.35, -7.2);
-      else if (ori.form === 'lantern') ori.vy = Math.min(ori.vy - 0.42, 1.2);
-    }
-  }
-
-  // Solid Colliders
-  const solids = [
-    ...lvl.platforms,
-    ...activeMovers,
-    ...activeGates.map(g => g.gate)
-  ];
-
-  // Horizontal
-  ori.x += ori.vx;
-  if (ori.x < 0) ori.x = 0;
-  if (ori.x + ori.w > lvl.worldW) ori.x = lvl.worldW - ori.w;
-  for (const s of solids) {
-    if (rectsOverlap(ori, s)) {
-      if (ori.vx > 0) ori.x = s.x - ori.w;
-      else if (ori.vx < 0) ori.x = s.x + s.w;
-      ori.vx = 0;
-    }
-  }
-
-  // Vertical
-  ori.y += ori.vy;
-  ori.onGround = false;
-  for (const s of solids) {
-    if (rectsOverlap(ori, s)) {
-      if (ori.vy > 0) {
-        ori.y = s.y - ori.h; ori.vy = 0; ori.onGround = true;
-        if (s.dx) ori.x += s.dx; // Ride moving platform smoothly
-      } else if (ori.vy < 0) {
-        ori.y = s.y + s.h; ori.vy = 0;
-      }
-    }
-  }
-
-  // Water Puddles
-  let wasInWater = ori.inWater;
-  ori.inWater = false;
-  for (const wt of lvl.waters) {
-    if (rectsOverlap(ori, wt)) {
-      if (ori.form === 'boat') {
-        const floatY = wt.y - ori.h + 14;
-        if (ori.y >= floatY && ori.vy >= 0) {
-          ori.y = floatY; ori.vy = 0; ori.inWater = true;
-          if (!wasInWater) playSplash();
-        }
-      } else {
-        handleMistake();
-        return;
-      }
-    }
-  }
-
-  // Checkpoints
-  if (ori.onGround) {
-    for (const cp of lvl.checkpoints) {
-      if (ori.x > cp.triggerX && ori.spawnX < cp.triggerX) {
-        ori.spawnX = cp.x; ori.spawnY = cp.y;
-      }
-    }
-  }
-
-  // Fall off screen
-  if (ori.y > H + 60) {
-    handleMistake();
-    return;
-  }
-
-  // Switches & Gates
-  for (const g of activeGates) {
-    if (!g.pressed && rectsOverlap(ori, g.sw) && ori.form === 'box') {
-      g.pressed = true;
-      score += 200;
-      playSwitch();
-      updateHUD();
-    }
-    const targetY = g.pressed ? g.gate.openY : g.gate.closedY;
-    g.gate.y += (targetY - g.gate.y) * 0.1;
-  }
-
-  // Collectible Stars
-  for (const st of stars) {
-    if (!st.got && Math.hypot((ori.x + ori.w/2) - st.x, (ori.y + ori.h/2) - st.y) < 38) {
-      st.got = true;
-      score += 100;
-      playStar();
-      updateHUD();
-    }
-  }
-
-  // Collectible Power-Ups
-  for (const p of powerups) {
-    if (!p.got && Math.hypot((ori.x + ori.w/2) - p.x, (ori.y + ori.h/2) - p.y) < 38) {
-      p.got = true;
-      score += 150;
-      if (p.type === 'spark') sparkTimer = 600; // 10 seconds
-      if (p.type === 'shield') hasShield = true;
-      playPowerUp();
-      updateHUD();
-    }
-  }
-
-  // Exit Window
-  if (rectsOverlap(ori, lvl.exit)) {
-    mode = 'win';
-    score += 500 + (attempts * 100);
-    updateHUD();
-    playWin();
-    const count = stars.filter(s => s.got).length;
-    document.getElementById('win-title').textContent =
-      currentLevel === LEVELS.length - 1 ? 'All Levels Complete!' : `${lvl.name} Complete!`;
-    document.getElementById('win-stats').textContent =
-      `Score: ${score}  |  Stars: ${count}/${stars.length}  |  Attempts Left: ${attempts}/3`;
-    document.getElementById('btn-next-level').style.display =
-      currentLevel + 1 < LEVELS.length ? 'inline-block' : 'none';
-    document.getElementById('win-overlay').style.display = 'flex';
-  }
-
-  const targetCam = Math.max(0, Math.min(lvl.worldW - W, ori.x - W * 0.35));
-  camX += (targetCam - camX) * 0.12;
-}
-
-// --- DRAW ---
-function draw() {
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, lvl.skyTop);
-  sky.addColorStop(1, lvl.skyBot);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.fillStyle = '#fff3c4';
-  ctx.beginPath(); ctx.arc(780 - camX * 0.04, 85, 34, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = lvl.skyTop;
-  ctx.beginPath(); ctx.arc(792 - camX * 0.04, 78, 30, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = 'rgba(255, 243, 196, 0.7)';
-  for (const s of bgStars) {
-    const sx = s.x - camX * 0.25;
-    if (sx > -10 && sx < W + 10) {
-      ctx.beginPath(); ctx.arc(sx, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-
-  if (lvl.rainy) {
-    ctx.strokeStyle = 'rgba(168, 218, 220, 0.28)';
-    ctx.lineWidth = 1.5;
-    for (const r of raindrops) {
-      const ry = (r.y + tick * r.speed) % H;
-      const rx = (r.x - tick * 1.2 + W * 10) % W;
-      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 12); ctx.stroke();
-    }
-  }
-
-  ctx.save();
-  ctx.translate(-camX, 0);
-
-  // Winds
-  ctx.font = '24px sans-serif';
-  ctx.textAlign = 'center';
-  for (const w of lvl.winds) {
-    ctx.fillStyle = 'rgba(160, 220, 255, 0.10)';
-    ctx.fillRect(w.x, w.y, w.w, w.h);
-    ctx.strokeStyle = 'rgba(180, 235, 255, 0.5)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
-      const lx = w.x + 20 + i * (w.w / 4);
-      const ly = w.y + w.h - ((tick * 3.5 + i * 95) % w.h);
-      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly - 38); ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillText('🕊️', w.x + w.w / 2, 385 + Math.sin(tick * 0.08) * 6);
-  }
-
-  // Waters
-  for (const wt of lvl.waters) {
-    ctx.fillStyle = 'rgba(72, 180, 224, 0.45)';
-    ctx.fillRect(wt.x, wt.y, wt.w, wt.h);
-    ctx.strokeStyle = 'rgba(202, 240, 248, 0.85)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let x = wt.x; x <= wt.x + wt.w; x += 20) {
-      const wy = wt.y + Math.sin(tick * 0.08 + x * 0.04) * 3;
-      if (x === wt.x) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
-    }
-    ctx.stroke();
-    if (wt.hint) {
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      ctx.fillText('⛵', wt.x + wt.w / 2, wt.y - 24 + Math.sin(tick * 0.08) * 4);
-    }
-  }
-
-  // Static Platforms
-  for (const p of lvl.platforms) {
-    ctx.fillStyle = '#b08968';
-    ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = '#d4a373';
-    ctx.fillRect(p.x, p.y, p.w, 12);
-    ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 2;
-    ctx.strokeRect(p.x, p.y, p.w, p.h);
-  }
-
-  // Moving Platforms
-  for (const m of activeMovers) {
-    ctx.fillStyle = '#e6ccb2';
-    ctx.fillRect(m.x, m.y, m.w, m.h);
-    ctx.strokeStyle = '#7f5539'; ctx.lineWidth = 2;
-    ctx.strokeRect(m.x, m.y, m.w, m.h);
-  }
-
-  // Switches & Gates
-  for (const g of activeGates) {
-    ctx.strokeStyle = g.pressed ? '#52b788' : 'rgba(255, 209, 102, 0.55)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.moveTo(g.sw.x + g.sw.w / 2, g.sw.y + 6);
-    ctx.lineTo(g.gate.x + g.gate.w / 2, g.gate.y + g.gate.h);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = g.pressed ? '#52b788' : '#e76f51';
-    ctx.fillRect(g.sw.x, g.sw.y + (g.pressed ? 6 : 0), g.sw.w, g.pressed ? 6 : 12);
-    if (!g.pressed) {
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      ctx.fillText('📦', g.sw.x + g.sw.w / 2, g.sw.y - 16 + Math.sin(tick * 0.08) * 4);
-    }
-
-    ctx.fillStyle = '#8d6e63';
-    ctx.fillRect(g.gate.x, g.gate.y, g.gate.w, g.gate.h);
-    ctx.strokeStyle = '#4e342e';
-    ctx.strokeRect(g.gate.x, g.gate.y, g.gate.w, g.gate.h);
-  }
-
-  // Exit Window
-  ctx.fillStyle = 'rgba(255, 224, 130, 0.25)';
-  ctx.fillRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
-  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4;
-  ctx.strokeRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
-
-  // Stars
-  for (const st of stars) {
-    if (st.got) continue;
-    const bob = Math.sin(tick * 0.08 + st.x) * 5;
-    ctx.fillStyle = '#ffd166';
-    ctx.beginPath(); ctx.arc(st.x, st.y + bob, 12, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Power-Ups
-  for (const p of powerups) {
-    if (p.got) continue;
-    const bob = Math.sin(tick * 0.1 + p.x) * 6;
-    ctx.fillStyle = p.type === 'spark' ? 'rgba(255, 209, 102, 0.28)' : 'rgba(144, 224, 239, 0.28)';
-    ctx.beginPath(); ctx.arc(p.x, p.y + bob, 20, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.fillText(p.type === 'spark' ? '⚡' : '🛡️', p.x, p.y + bob + 8);
-  }
-
-  // Draw Ori
-  const bobOffset = ori.inWater ? Math.sin(tick * 0.12) * 3 : 0;
-  const cx = ori.x + ori.w / 2, cy = ori.y + ori.h / 2 + bobOffset;
-
-  const glowColor = sparkTimer > 0 ? 'rgba(255, 160, 0, 0.7)' : 'rgba(255, 209, 102, 0.55)';
-  const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, sparkTimer > 0 ? 64 : 52);
-  glow.addColorStop(0, glowColor);
-  glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(cx, cy, sparkTimer > 0 ? 64 : 52, 0, Math.PI * 2); ctx.fill();
-
-  // Shield Aura
-  if (hasShield) {
-    ctx.strokeStyle = '#90e0ef';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI * 2); ctx.stroke();
-  }
-
-  if (ori.form === 'lantern') {
-    ctx.fillStyle = '#ffb703';
-    ctx.beginPath();
-    ctx.moveTo(cx, ori.y); ctx.lineTo(ori.x + ori.w, cy);
-    ctx.lineTo(cx, ori.y + ori.h); ctx.lineTo(ori.x, cy);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2; ctx.stroke();
-  } else if (ori.form === 'crane') {
-    ctx.fillStyle = '#fefae0';
-    ctx.beginPath();
-    ctx.moveTo(ori.x, cy + 4); ctx.lineTo(cx, ori.y + 4);
-    ctx.lineTo(ori.x + ori.w + 6, cy + 4); ctx.lineTo(cx, cy + 12);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 2; ctx.stroke();
-  } else if (ori.form === 'boat') {
-    ctx.fillStyle = '#f8f9fa';
-    ctx.beginPath();
-    ctx.moveTo(ori.x - 4, cy + 2); ctx.lineTo(ori.x + ori.w + 4, cy + 2);
-    ctx.lineTo(ori.x + ori.w - 4, ori.y + ori.h + bobOffset);
-    ctx.lineTo(ori.x + 4, ori.y + ori.h + bobOffset);
-    ctx.closePath(); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(cx, ori.y + 2 + bobOffset);
-    ctx.lineTo(cx + 12, cy + 2); ctx.lineTo(cx - 12, cy + 2);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#90e0ef'; ctx.lineWidth = 2; ctx.stroke();
-  } else {
-    ctx.fillStyle = '#e09f3e';
-    ctx.fillRect(ori.x, ori.y + 6, ori.w, ori.h - 6);
-    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2;
-    ctx.strokeRect(ori.x, ori.y + 6, ori.w, ori.h - 6);
-  }
-
-  ctx.restore();
-}
-
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
-loop();
 </script>
 </body>
 </html>
