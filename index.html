@@ -7,65 +7,96 @@
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
     body {
-      margin: 0; padding: 0; background: #141a2b; color: #fff8e7;
+      margin: 0; padding: 0; background: #101626; color: #fff8e7;
       font-family: 'Segoe UI', system-ui, sans-serif;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       height: 100vh; overflow: hidden;
     }
     #game-wrap {
       position: relative; width: 100%; max-width: 960px; aspect-ratio: 16 / 9;
-      background: #1b243b; border-radius: 12px; overflow: hidden;
-      box-shadow: 0 12px 40px rgba(0,0,0,0.5); border: 3px solid #394867;
+      background: #1b243b; border-radius: 14px; overflow: hidden;
+      box-shadow: 0 14px 44px rgba(0,0,0,0.55); border: 3px solid #394867;
     }
     canvas { width: 100%; height: 100%; display: block; }
     #hud {
       position: absolute; top: 10px; left: 14px; right: 14px;
-      display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none; font-weight: 700; font-size: 16px;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      display: none; justify-content: space-between; align-items: center;
+      pointer-events: none; font-weight: 700; font-size: 15px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6); z-index: 4;
     }
+    .hud-group { display: flex; gap: 8px; align-items: center; }
     .pill {
-      background: rgba(20, 26, 43, 0.72); padding: 6px 12px;
+      background: rgba(20, 26, 43, 0.76); padding: 6px 12px;
       border-radius: 20px; border: 1px solid rgba(255, 220, 150, 0.35);
+    }
+    .icon-pill {
+      pointer-events: auto; cursor: pointer; font-size: 16px; padding: 5px 11px;
     }
     #controls {
       position: absolute; bottom: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; align-items: flex-end;
-      pointer-events: none;
+      display: none; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 4;
     }
     .ctrl-group { display: flex; gap: 8px; pointer-events: auto; }
     .btn {
-      width: 58px; height: 58px; border-radius: 50%;
+      width: 56px; height: 56px; border-radius: 50%;
       background: rgba(255, 244, 214, 0.16); border: 2px solid rgba(255, 230, 170, 0.45);
       color: #fff8e7; font-size: 20px; font-weight: bold;
       display: flex; align-items: center; justify-content: center;
       backdrop-filter: blur(4px); cursor: pointer;
     }
     .btn:active, .btn.active {
-      background: rgba(255, 200, 90, 0.45); border-color: #ffd166; transform: scale(0.95);
+      background: rgba(255, 200, 90, 0.48); border-color: #ffd166; transform: scale(0.94);
     }
-    .form-btn { width: 54px; height: 54px; font-size: 20px; border-radius: 14px; }
-    #win-overlay {
-      position: absolute; inset: 0; background: rgba(16, 22, 38, 0.85);
-      display: none; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; gap: 14px; z-index: 10;
+    .form-btn { width: 52px; height: 52px; font-size: 20px; border-radius: 14px; }
+
+    /* Title & Win Overlays */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(16, 22, 38, 0.84);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 14px; z-index: 10; padding: 20px;
+      backdrop-filter: blur(3px);
     }
-    #win-overlay h1 { margin: 0; color: #ffd166; font-size: 32px; }
-    #win-overlay button {
-      padding: 12px 26px; border-radius: 24px; border: none;
-      background: #ffd166; color: #1b243b; font-size: 18px; font-weight: 800; cursor: pointer;
+    .studio-tag {
+      font-size: 13px; letter-spacing: 3px; text-transform: uppercase;
+      color: #a8dadc; font-weight: 700; margin: 0;
     }
+    .game-title {
+      margin: 0; font-size: 44px; color: #ffd166; letter-spacing: 1px;
+      text-shadow: 0 4px 18px rgba(255, 209, 102, 0.35);
+    }
+    .subtitle { margin: 0; font-size: 16px; color: #dce4f7; max-width: 440px; }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+    .action-btn {
+      padding: 12px 26px; border-radius: 26px; border: none;
+      background: #ffd166; color: #162038; font-size: 17px; font-weight: 800;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(255, 209, 102, 0.3);
+    }
+    .action-btn.secondary {
+      background: rgba(255, 248, 231, 0.14); color: #fff8e7;
+      border: 2px solid rgba(255, 230, 170, 0.45); box-shadow: none;
+    }
+    .action-btn:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
   <div id="game-wrap">
     <canvas id="game" width="960" height="540"></canvas>
 
+    <!-- HUD -->
     <div id="hud">
-      <div class="pill" id="form-label">Form: Lantern</div>
-      <div class="pill" id="star-label">★ 0 / 3</div>
+      <div class="hud-group">
+        <div class="pill" id="level-label">Level 1</div>
+        <div class="pill" id="form-label">Form: Lantern</div>
+      </div>
+      <div class="hud-group">
+        <div class="pill" id="star-label">★ 0 / 3</div>
+        <div class="pill icon-pill" id="btn-sound" onclick="toggleSound()">🔊</div>
+        <div class="pill icon-pill" onclick="showTitle()">🏠</div>
+      </div>
     </div>
 
+    <!-- Touch Controls -->
     <div id="controls">
       <div class="ctrl-group">
         <div class="btn" id="btn-left">◀</div>
@@ -75,88 +106,213 @@
         <div class="btn form-btn active" id="btn-lantern">🏮</div>
         <div class="btn form-btn" id="btn-crane">🕊️</div>
         <div class="btn form-btn" id="btn-box">📦</div>
+        <div class="btn form-btn" id="btn-boat" style="display:none;">⛵</div>
         <div class="btn" id="btn-jump">▲</div>
       </div>
     </div>
 
-    <div id="win-overlay">
-      <h1>Level 1 Complete!</h1>
-      <p id="win-stats" style="margin:0; font-size:18px; color:#e0e6f8;"></p>
-      <button onclick="resetGame()">Play Again</button>
+    <!-- Title Screen -->
+    <div class="overlay" id="title-overlay">
+      <p class="studio-tag">Twiggletail Presents</p>
+      <h1 class="game-title">ECHO THREAD</h1>
+      <p class="subtitle">Fold into a Lantern, Crane, Box, or Boat to explore the sleeping paper world.</p>
+      <div class="btn-row">
+        <button class="action-btn" onclick="startLevel(0)">▶ Play Level 1</button>
+        <button class="action-btn secondary" onclick="startLevel(1)">⛵ Level 2: Rainy Gutter</button>
+      </div>
+    </div>
+
+    <!-- Win Screen -->
+    <div class="overlay" id="win-overlay" style="display:none;">
+      <h1 class="game-title" id="win-title" style="font-size:34px;">Level Complete!</h1>
+      <p class="subtitle" id="win-stats"></p>
+      <div class="btn-row">
+        <button class="action-btn" id="btn-next-level" onclick="nextLevel()">Next Level →</button>
+        <button class="action-btn secondary" onclick="startLevel(currentLevel)">Replay</button>
+        <button class="action-btn secondary" onclick="showTitle()">Title</button>
+      </div>
     </div>
   </div>
 
 <script>
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-const W = 960, H = 540, WORLD_W = 2400;
+const W = 960, H = 540;
 
-const keys = { left: false, right: false, jump: false };
-let camX = 0, won = false, tick = 0;
+// --- BUILT-IN WEB AUDIO SOUND ENGINE (Zero External Files) ---
+let audioCtx = null;
+let soundOn = true;
 
-// Player (Ori)
-const ori = {
-  x: 80, y: 340, w: 36, h: 42, vx: 0, vy: 0,
-  onGround: false, coyote: 0, form: 'lantern',
-  spawnX: 80, spawnY: 340, facing: 1
-};
-
-// Level 1: Gentle step-ups (max 45px) for smooth all-ages platforming
-const platforms = [
-  { x: 0, y: 440, w: 460, h: 120 },        // Starting craft table
-  { x: 530, y: 400, w: 230, h: 140 },      // Tape roll step (+40px)
-  { x: 930, y: 360, w: 310, h: 180 },      // Ruler ledge (+40px, wind assisted)
-  { x: 1280, y: 420, w: 460, h: 120 },     // Switch & Gate desk
-  { x: 1790, y: 375, w: 230, h: 165 },     // Lowered shelf (+45px — easy jump!)
-  { x: 2070, y: 330, w: 330, h: 210 }      // Window sill exit (+45px — easy jump!)
-];
-
-// Updraft wind zones
-const winds = [
-  { x: 760, y: 110, w: 170, h: 430 },
-  { x: 1990, y: 120, w: 90, h: 420 }
-];
-
-// Thumbtack floor switch (Box form presses it to lift the standing wood gate)
-const floorSwitch = { x: 1400, y: 408, w: 64, h: 12, pressed: false };
-const gate = { x: 1610, y: 270, w: 28, h: 150, openY: 90, closedY: 270 };
-
-// Collectible Origami Stars
-let stars = [];
-function initStars() {
-  stars = [
-    { x: 645, y: 335, got: false },
-    { x: 845, y: 240, got: false },
-    { x: 1905, y: 315, got: false }
-  ];
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
-initStars();
 
-const exitWindow = { x: 2230, y: 210, w: 80, h: 120 };
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+}
 
-const bgStars = Array.from({ length: 45 }, (_, i) => ({
-  x: (i * 173) % WORLD_W, y: 30 + (i * 67) % 240, r: 1.5 + (i % 3)
-}));
+function playTone(freq, endFreq, dur, type = 'sine', vol = 0.14) {
+  if (!soundOn) return;
+  initAudio();
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
 
-function setForm(f) {
-  ori.form = f;
-  document.getElementById('form-label').textContent =
-    'Form: ' + f.charAt(0).toUpperCase() + f.slice(1);
-  ['lantern', 'crane', 'box'].forEach(id => {
-    document.getElementById('btn-' + id).classList.toggle('active', id === f);
+// Crisp paper-crinkle sound when folding forms
+function playFold() {
+  if (!soundOn) return;
+  initAudio();
+  if (!audioCtx) return;
+  const bufferSize = audioCtx.sampleRate * 0.08;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass'; filter.frequency.value = 1800;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+  noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  noise.start();
+}
+
+function playJump() { playTone(260, 520, 0.13, 'triangle', 0.12); }
+function playStar() {
+  playTone(660, 880, 0.12, 'sine', 0.15);
+  setTimeout(() => playTone(880, 1175, 0.2, 'sine', 0.15), 90);
+}
+function playSwitch() {
+  playTone(180, 120, 0.12, 'square', 0.09);
+  setTimeout(() => playTone(440, 660, 0.18, 'triangle', 0.12), 100);
+}
+function playSplash() { playTone(380, 160, 0.16, 'sine', 0.12); }
+function playWin() {
+  [523, 659, 784, 1046].forEach((n, i) => {
+    setTimeout(() => playTone(n, n * 1.02, 0.25, 'triangle', 0.15), i * 110);
   });
 }
 
-function resetGame() {
-  ori.x = 80; ori.y = 340; ori.vx = 0; ori.vy = 0; ori.coyote = 0;
-  ori.spawnX = 80; ori.spawnY = 340;
-  setForm('lantern');
-  floorSwitch.pressed = false;
-  gate.y = gate.closedY;
-  initStars();
-  won = false;
-  document.getElementById('win-overlay').style.display = 'none';
-  updateStarHUD();
+// --- LEVEL DEFINITIONS (Strict Rule: Gentle Step-ups <= 45px) ---
+const LEVELS = [
+  {
+    name: 'Level 1: Craft Room',
+    worldW: 2400,
+    rainy: false,
+    hasBoat: false,
+    skyTop: '#162038', skyBot: '#283655',
+    spawn: { x: 80, y: 340 },
+    platforms: [
+      { x: 0, y: 440, w: 460, h: 120 },
+      { x: 530, y: 400, w: 230, h: 140 },
+      { x: 930, y: 360, w: 310, h: 180 },
+      { x: 1280, y: 420, w: 460, h: 120 },
+      { x: 1790, y: 375, w: 230, h: 165 },
+      { x: 2070, y: 330, w: 330, h: 210 }
+    ],
+    waters: [],
+    winds: [
+      { x: 760, y: 110, w: 170, h: 430 },
+      { x: 1990, y: 120, w: 90, h: 420 }
+    ],
+    floorSwitch: { x: 1400, y: 408, w: 64, h: 12 },
+    gate: { x: 1610, y: 270, w: 28, h: 150, openY: 90, closedY: 270 },
+    checkpoints: [
+      { triggerX: 950, x: 980, y: 300 },
+      { triggerX: 1320, x: 1340, y: 360 }
+    ],
+    stars: [
+      { x: 645, y: 335 },
+      { x: 845, y: 240 },
+      { x: 1905, y: 315 }
+    ],
+    exit: { x: 2230, y: 210, w: 80, h: 120 }
+  },
+  {
+    name: 'Level 2: Rainy Gutter',
+    worldW: 2600,
+    rainy: true,
+    hasBoat: true,
+    skyTop: '#0f1b2e', skyBot: '#1f3a52',
+    spawn: { x: 70, y: 340 },
+    platforms: [
+      { x: 0, y: 420, w: 380, h: 120 },        // Start cardboard porch
+      { x: 720, y: 400, w: 280, h: 140 },      // Middle stepping stone
+      { x: 1160, y: 355, w: 260, h: 185 },     // Paper awning (+45px, wind assisted)
+      { x: 1800, y: 405, w: 420, h: 135 },     // Switch & Gate dock
+      { x: 2270, y: 365, w: 330, h: 175 }      // Garden window exit (+40px)
+    ],
+    waters: [
+      { x: 380, y: 435, w: 340, h: 105, hint: true },
+      { x: 1420, y: 430, w: 380, h: 110, hint: false }
+    ],
+    winds: [
+      { x: 1000, y: 110, w: 160, h: 430 }
+    ],
+    floorSwitch: { x: 1890, y: 393, w: 64, h: 12 },
+    gate: { x: 2080, y: 255, w: 28, h: 150, openY: 80, closedY: 255 },
+    checkpoints: [
+      { triggerX: 740, x: 760, y: 340 },
+      { triggerX: 1180, x: 1200, y: 295 },
+      { triggerX: 1820, x: 1830, y: 345 }
+    ],
+    stars: [
+      { x: 550, y: 375 },
+      { x: 1080, y: 240 },
+      { x: 1610, y: 370 }
+    ],
+    exit: { x: 2440, y: 245, w: 80, h: 120 }
+  }
+];
+
+// --- GAME STATE ---
+let mode = 'title'; // 'title' | 'play' | 'win'
+let currentLevel = 0;
+let lvl = LEVELS[0];
+let camX = 0, tick = 0;
+const keys = { left: false, right: false, jump: false };
+
+const ori = {
+  x: 80, y: 340, w: 36, h: 42, vx: 0, vy: 0,
+  onGround: false, inWater: false, coyote: 0,
+  form: 'lantern', spawnX: 80, spawnY: 340, facing: 1
+};
+
+let switchPressed = false;
+let gateY = 270;
+let stars = [];
+
+const bgStars = Array.from({ length: 50 }, (_, i) => ({
+  x: (i * 173) % 2600, y: 28 + (i * 67) % 230, r: 1.5 + (i % 3)
+}));
+const raindrops = Array.from({ length: 55 }, (_, i) => ({
+  x: (i * 97) % W, y: (i * 53) % H, speed: 6 + (i % 4)
+}));
+
+function setForm(f, silent = false) {
+  if (f === 'boat' && !lvl.hasBoat) return;
+  if (ori.form !== f && !silent) playFold();
+  ori.form = f;
+  document.getElementById('form-label').textContent =
+    'Form: ' + f.charAt(0).toUpperCase() + f.slice(1);
+  ['lantern', 'crane', 'box', 'boat'].forEach(id => {
+    const el = document.getElementById('btn-' + id);
+    if (el) el.classList.toggle('active', id === f);
+  });
 }
 
 function updateStarHUD() {
@@ -164,14 +320,55 @@ function updateStarHUD() {
   document.getElementById('star-label').textContent = `★ ${count} / ${stars.length}`;
 }
 
-// Input bindings
+function showTitle() {
+  mode = 'title';
+  document.getElementById('title-overlay').style.display = 'flex';
+  document.getElementById('win-overlay').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('controls').style.display = 'none';
+}
+
+function startLevel(idx) {
+  initAudio();
+  currentLevel = idx;
+  lvl = LEVELS[idx];
+  mode = 'play';
+  camX = 0;
+
+  ori.x = lvl.spawn.x; ori.y = lvl.spawn.y;
+  ori.spawnX = lvl.spawn.x; ori.spawnY = lvl.spawn.y;
+  ori.vx = 0; ori.vy = 0; ori.coyote = 0; ori.inWater = false;
+
+  switchPressed = false;
+  gateY = lvl.gate.closedY;
+  stars = lvl.stars.map(s => ({ x: s.x, y: s.y, got: false }));
+
+  document.getElementById('level-label').textContent = lvl.name;
+  document.getElementById('btn-boat').style.display = lvl.hasBoat ? 'flex' : 'none';
+  setForm('lantern', true);
+  updateStarHUD();
+
+  document.getElementById('title-overlay').style.display = 'none';
+  document.getElementById('win-overlay').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('controls').style.display = 'flex';
+}
+
+function nextLevel() {
+  if (currentLevel + 1 < LEVELS.length) startLevel(currentLevel + 1);
+  else showTitle();
+}
+
+// --- INPUTS ---
 window.addEventListener('keydown', e => {
+  if (mode !== 'play') return;
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = true;
   if (e.key === '1') setForm('lantern');
   if (e.key === '2') setForm('crane');
   if (e.key === '3') setForm('box');
+  if (e.key === '4') setForm('boat');
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
@@ -181,7 +378,7 @@ window.addEventListener('keyup', e => {
 
 function bindHold(id, keyName) {
   const el = document.getElementById(id);
-  const on = e => { e.preventDefault(); keys[keyName] = true; el.classList.add('active'); };
+  const on = e => { e.preventDefault(); initAudio(); keys[keyName] = true; el.classList.add('active'); };
   const off = e => { e.preventDefault(); keys[keyName] = false; el.classList.remove('active'); };
   el.addEventListener('pointerdown', on);
   el.addEventListener('pointerup', off);
@@ -191,48 +388,60 @@ function bindHold(id, keyName) {
 bindHold('btn-left', 'left');
 bindHold('btn-right', 'right');
 bindHold('btn-jump', 'jump');
-document.getElementById('btn-lantern').addEventListener('pointerdown', e => { e.preventDefault(); setForm('lantern'); });
-document.getElementById('btn-crane').addEventListener('pointerdown', e => { e.preventDefault(); setForm('crane'); });
-document.getElementById('btn-box').addEventListener('pointerdown', e => { e.preventDefault(); setForm('box'); });
+['lantern', 'crane', 'box', 'boat'].forEach(f => {
+  document.getElementById('btn-' + f).addEventListener('pointerdown', e => {
+    e.preventDefault(); initAudio(); setForm(f);
+  });
+});
 
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+// --- UPDATE ---
 function update() {
-  if (won) return;
   tick++;
+  if (mode !== 'play') return;
 
-  const speed = ori.form === 'box' ? 2.8 : ori.form === 'crane' ? 5.2 : 4.6;
+  let speed = 4.6;
+  if (ori.form === 'box') speed = 2.8;
+  else if (ori.form === 'crane') speed = 5.2;
+  else if (ori.form === 'boat') speed = ori.inWater ? 5.0 : 3.2;
+
   if (keys.left) { ori.vx = -speed; ori.facing = -1; }
   else if (keys.right) { ori.vx = speed; ori.facing = 1; }
-  else { ori.vx *= 0.78; }
+  else { ori.vx *= ori.inWater ? 0.9 : 0.78; }
 
-  if (ori.onGround) ori.coyote = 8;
+  if (ori.onGround || ori.inWater) ori.coyote = 8;
   else if (ori.coyote > 0) ori.coyote--;
 
   if (keys.jump && ori.coyote > 0) {
     ori.vy = ori.form === 'box' ? -9.5 : -12.4;
     ori.onGround = false;
+    ori.inWater = false;
     ori.coyote = 0;
+    playJump();
   }
 
   let grav = ori.form === 'box' ? 0.65 : 0.46;
   ori.vy += grav;
   if (ori.form === 'crane' && ori.vy > 1.5) ori.vy = 1.5;
 
-  for (const w of winds) {
+  // Wind Updrafts
+  for (const w of lvl.winds) {
     if (rectsOverlap(ori, w)) {
       if (ori.form === 'crane') ori.vy = Math.max(ori.vy - 1.35, -7.2);
       else if (ori.form === 'lantern') ori.vy = Math.min(ori.vy - 0.42, 1.2);
     }
   }
 
-  const solids = [...platforms, { x: gate.x, y: gate.y, w: gate.w, h: gate.h }];
+  // Solid Colliders
+  const solids = [...lvl.platforms, { x: lvl.gate.x, y: gateY, w: lvl.gate.w, h: lvl.gate.h }];
 
+  // Horizontal
   ori.x += ori.vx;
   if (ori.x < 0) ori.x = 0;
-  if (ori.x + ori.w > WORLD_W) ori.x = WORLD_W - ori.w;
+  if (ori.x + ori.w > lvl.worldW) ori.x = lvl.worldW - ori.w;
   for (const s of solids) {
     if (rectsOverlap(ori, s)) {
       if (ori.vx > 0) ori.x = s.x - ori.w;
@@ -241,6 +450,7 @@ function update() {
     }
   }
 
+  // Vertical
   ori.y += ori.vy;
   ori.onGround = false;
   for (const s of solids) {
@@ -250,54 +460,106 @@ function update() {
     }
   }
 
-  if (ori.onGround && ori.x > 950 && ori.spawnX < 950) { ori.spawnX = 980; ori.spawnY = 300; }
-  if (ori.onGround && ori.x > 1320 && ori.spawnX < 1320) { ori.spawnX = 1340; ori.spawnY = 360; }
+  // Water Puddles (Boat floats; other forms get soggy & gently pop back)
+  let wasInWater = ori.inWater;
+  ori.inWater = false;
+  for (const wt of lvl.waters) {
+    if (rectsOverlap(ori, wt)) {
+      if (ori.form === 'boat') {
+        const floatY = wt.y - ori.h + 14;
+        if (ori.y >= floatY && ori.vy >= 0) {
+          ori.y = floatY;
+          ori.vy = 0;
+          ori.inWater = true;
+          if (!wasInWater) playSplash();
+        }
+      } else {
+        // Gentle soggy respawn
+        playSplash();
+        ori.x = ori.spawnX; ori.y = ori.spawnY; ori.vx = 0; ori.vy = 0;
+      }
+    }
+  }
 
+  // Checkpoints
+  if (ori.onGround) {
+    for (const cp of lvl.checkpoints) {
+      if (ori.x > cp.triggerX && ori.spawnX < cp.triggerX) {
+        ori.spawnX = cp.x; ori.spawnY = cp.y;
+      }
+    }
+  }
+
+  // Off-screen gentle respawn
   if (ori.y > H + 60) {
     ori.x = ori.spawnX; ori.y = ori.spawnY; ori.vx = 0; ori.vy = 0;
   }
 
-  if (rectsOverlap(ori, floorSwitch) && ori.form === 'box') {
-    floorSwitch.pressed = true;
+  // Switch & Gate
+  if (!switchPressed && rectsOverlap(ori, lvl.floorSwitch) && ori.form === 'box') {
+    switchPressed = true;
+    playSwitch();
   }
-  const targetGateY = floorSwitch.pressed ? gate.openY : gate.closedY;
-  gate.y += (targetGateY - gate.y) * 0.1;
+  const targetGateY = switchPressed ? lvl.gate.openY : lvl.gate.closedY;
+  gateY += (targetGateY - gateY) * 0.1;
 
+  // Stars
   for (const st of stars) {
     if (!st.got && Math.hypot((ori.x + ori.w/2) - st.x, (ori.y + ori.h/2) - st.y) < 38) {
       st.got = true;
+      playStar();
       updateStarHUD();
     }
   }
 
-  if (rectsOverlap(ori, exitWindow)) {
-    won = true;
+  // Exit Window
+  if (rectsOverlap(ori, lvl.exit)) {
+    mode = 'win';
+    playWin();
     const count = stars.filter(s => s.got).length;
-    document.getElementById('win-stats').textContent = `You collected ${count} of ${stars.length} Origami Stars!`;
+    document.getElementById('win-title').textContent =
+      currentLevel === LEVELS.length - 1 ? 'All Levels Complete!' : `${lvl.name} Complete!`;
+    document.getElementById('win-stats').textContent =
+      `You collected ${count} of ${stars.length} Origami Stars!`;
+    document.getElementById('btn-next-level').style.display =
+      currentLevel + 1 < LEVELS.length ? 'inline-block' : 'none';
     document.getElementById('win-overlay').style.display = 'flex';
   }
 
-  const targetCam = Math.max(0, Math.min(WORLD_W - W, ori.x - W * 0.35));
+  const targetCam = Math.max(0, Math.min(lvl.worldW - W, ori.x - W * 0.35));
   camX += (targetCam - camX) * 0.12;
 }
 
+// --- DRAW ---
 function draw() {
   const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#162038');
-  sky.addColorStop(1, '#283655');
+  sky.addColorStop(0, lvl.skyTop);
+  sky.addColorStop(1, lvl.skyBot);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
+  // Moon & Stars
   ctx.fillStyle = '#fff3c4';
   ctx.beginPath(); ctx.arc(780 - camX * 0.08, 85, 34, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#1b2642';
+  ctx.fillStyle = lvl.skyTop;
   ctx.beginPath(); ctx.arc(792 - camX * 0.08, 78, 30, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = 'rgba(255, 243, 196, 0.75)';
+  ctx.fillStyle = 'rgba(255, 243, 196, 0.7)';
   for (const s of bgStars) {
     const sx = s.x - camX * 0.25;
     if (sx > -10 && sx < W + 10) {
       ctx.beginPath(); ctx.arc(sx, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Gentle Rain in Level 2
+  if (lvl.rainy) {
+    ctx.strokeStyle = 'rgba(168, 218, 220, 0.28)';
+    ctx.lineWidth = 1.5;
+    for (const r of raindrops) {
+      const ry = (r.y + tick * r.speed) % H;
+      const rx = (r.x - tick * 1.2 + W * 10) % W;
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 12); ctx.stroke();
     }
   }
 
@@ -307,7 +569,7 @@ function draw() {
   // Wind Updrafts
   ctx.font = '24px sans-serif';
   ctx.textAlign = 'center';
-  for (const w of winds) {
+  for (const w of lvl.winds) {
     ctx.fillStyle = 'rgba(160, 220, 255, 0.10)';
     ctx.fillRect(w.x, w.y, w.w, w.h);
     ctx.strokeStyle = 'rgba(180, 235, 255, 0.5)';
@@ -317,12 +579,32 @@ function draw() {
       const ly = w.y + w.h - ((tick * 3.5 + i * 95) % w.h);
       ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly - 38); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.65)';
-    ctx.fillText('🕊️', w.x + w.w / 2, 390 + Math.sin(tick * 0.08) * 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillText('🕊️', w.x + w.w / 2, 385 + Math.sin(tick * 0.08) * 6);
+  }
+
+  // Rainwater Puddles
+  for (const wt of lvl.waters) {
+    ctx.fillStyle = 'rgba(72, 180, 224, 0.45)';
+    ctx.fillRect(wt.x, wt.y, wt.w, wt.h);
+    // Shimmering surface wave
+    ctx.strokeStyle = 'rgba(202, 240, 248, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let x = wt.x; x <= wt.x + wt.w; x += 20) {
+      const wy = wt.y + Math.sin(tick * 0.08 + x * 0.04) * 3;
+      if (x === wt.x) ctx.moveTo(x, wy);
+      else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+    if (wt.hint) {
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.fillText('⛵', wt.x + wt.w / 2, wt.y - 24 + Math.sin(tick * 0.08) * 4);
+    }
   }
 
   // Cardboard Platforms
-  for (const p of platforms) {
+  for (const p of lvl.platforms) {
     ctx.fillStyle = '#b08968';
     ctx.fillRect(p.x, p.y, p.w, p.h);
     ctx.fillStyle = '#d4a373';
@@ -332,49 +614,49 @@ function draw() {
     ctx.strokeRect(p.x, p.y, p.w, p.h);
   }
 
-  // Glowing Echo Thread connecting Switch -> Gate
-  ctx.strokeStyle = floorSwitch.pressed ? '#52b788' : 'rgba(255, 209, 102, 0.55)';
+  // Echo Thread (Switch -> Gate)
+  ctx.strokeStyle = switchPressed ? '#52b788' : 'rgba(255, 209, 102, 0.55)';
   ctx.lineWidth = 3;
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
-  ctx.moveTo(floorSwitch.x + floorSwitch.w / 2, floorSwitch.y + 6);
-  ctx.lineTo(gate.x + gate.w / 2, gate.y + gate.h);
+  ctx.moveTo(lvl.floorSwitch.x + lvl.floorSwitch.w / 2, lvl.floorSwitch.y + 6);
+  ctx.lineTo(lvl.gate.x + lvl.gate.w / 2, gateY + lvl.gate.h);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Floor Switch + Box hint
-  ctx.fillStyle = floorSwitch.pressed ? '#52b788' : '#e76f51';
-  ctx.fillRect(floorSwitch.x, floorSwitch.y + (floorSwitch.pressed ? 6 : 0), floorSwitch.w, floorSwitch.pressed ? 6 : 12);
-  if (!floorSwitch.pressed) {
+  // Floor Switch
+  ctx.fillStyle = switchPressed ? '#52b788' : '#e76f51';
+  ctx.fillRect(lvl.floorSwitch.x, lvl.floorSwitch.y + (switchPressed ? 6 : 0), lvl.floorSwitch.w, switchPressed ? 6 : 12);
+  if (!switchPressed) {
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.fillText('📦', floorSwitch.x + floorSwitch.w / 2, floorSwitch.y - 16 + Math.sin(tick * 0.08) * 4);
+    ctx.fillText('📦', lvl.floorSwitch.x + lvl.floorSwitch.w / 2, lvl.floorSwitch.y - 16 + Math.sin(tick * 0.08) * 4);
   }
 
-  // Cardboard Gate
+  // Standing Cardboard Gate
   ctx.fillStyle = '#8d6e63';
-  ctx.fillRect(gate.x, gate.y, gate.w, gate.h);
+  ctx.fillRect(lvl.gate.x, gateY, lvl.gate.w, lvl.gate.h);
   ctx.strokeStyle = '#4e342e';
-  ctx.strokeRect(gate.x, gate.y, gate.w, gate.h);
+  ctx.strokeRect(lvl.gate.x, gateY, lvl.gate.w, lvl.gate.h);
 
   // Exit Window
   ctx.fillStyle = 'rgba(255, 224, 130, 0.25)';
-  ctx.fillRect(exitWindow.x, exitWindow.y, exitWindow.w, exitWindow.h);
+  ctx.fillRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
   ctx.strokeStyle = '#ffd166';
   ctx.lineWidth = 4;
-  ctx.strokeRect(exitWindow.x, exitWindow.y, exitWindow.w, exitWindow.h);
+  ctx.strokeRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
 
   // Collectible Origami Stars
   for (const st of stars) {
     if (st.got) continue;
     const bob = Math.sin(tick * 0.08 + st.x) * 5;
     ctx.fillStyle = '#ffd166';
-    ctx.beginPath();
-    ctx.arc(st.x, st.y + bob, 12, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(st.x, st.y + bob, 12, 0, Math.PI * 2); ctx.fill();
   }
 
   // Draw Ori
-  const cx = ori.x + ori.w / 2, cy = ori.y + ori.h / 2;
+  const bobOffset = ori.inWater ? Math.sin(tick * 0.12) * 3 : 0;
+  const cx = ori.x + ori.w / 2, cy = ori.y + ori.h / 2 + bobOffset;
+
   const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 52);
   glow.addColorStop(0, 'rgba(255, 209, 102, 0.55)');
   glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
@@ -384,23 +666,33 @@ function draw() {
   if (ori.form === 'lantern') {
     ctx.fillStyle = '#ffb703';
     ctx.beginPath();
-    ctx.moveTo(cx, ori.y);
-    ctx.lineTo(ori.x + ori.w, cy);
-    ctx.lineTo(cx, ori.y + ori.h);
-    ctx.lineTo(ori.x, cy);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(cx, ori.y); ctx.lineTo(ori.x + ori.w, cy);
+    ctx.lineTo(cx, ori.y + ori.h); ctx.lineTo(ori.x, cy);
+    ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2; ctx.stroke();
   } else if (ori.form === 'crane') {
     ctx.fillStyle = '#fefae0';
     ctx.beginPath();
-    ctx.moveTo(ori.x, cy + 4);
-    ctx.lineTo(cx, ori.y + 4);
-    ctx.lineTo(ori.x + ori.w + 6, cy + 4);
-    ctx.lineTo(cx, cy + 12);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(ori.x, cy + 4); ctx.lineTo(cx, ori.y + 4);
+    ctx.lineTo(ori.x + ori.w + 6, cy + 4); ctx.lineTo(cx, cy + 12);
+    ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#ffb703'; ctx.lineWidth = 2; ctx.stroke();
+  } else if (ori.form === 'boat') {
+    // Folded Paper Boat
+    ctx.fillStyle = '#f8f9fa';
+    ctx.beginPath();
+    ctx.moveTo(ori.x - 4, cy + 2);
+    ctx.lineTo(ori.x + ori.w + 4, cy + 2);
+    ctx.lineTo(ori.x + ori.w - 4, ori.y + ori.h + bobOffset);
+    ctx.lineTo(ori.x + 4, ori.y + ori.h + bobOffset);
+    ctx.closePath(); ctx.fill();
+    // Sail triangle
+    ctx.beginPath();
+    ctx.moveTo(cx, ori.y + 2 + bobOffset);
+    ctx.lineTo(cx + 12, cy + 2);
+    ctx.lineTo(cx - 12, cy + 2);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#90e0ef'; ctx.lineWidth = 2; ctx.stroke();
   } else {
     ctx.fillStyle = '#e09f3e';
     ctx.fillRect(ori.x, ori.y + 6, ori.w, ori.h - 6);
