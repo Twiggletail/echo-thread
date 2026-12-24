@@ -4,274 +4,443 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Twiggletail — Cozy Adventures for Kids</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg-deep: #0b1021;
+      --bg-mid: #162040;
+      --gold: #ffd166;
+      --gold-bright: #ffe699;
+      --gold-dark: #c98a00;
+      --mint: #52b788;
+      --card-bg: rgba(24, 34, 64, 0.78);
+      --text-main: #fff8e7;
+      --text-muted: #c2d1f0;
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0; padding: 0; min-height: 100vh;
-      background: radial-gradient(circle at 50% 10%, #26355e 0%, #141c36 55%, #0c1224 100%);
-      color: #fff8e7;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #27396b 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
       overflow-x: hidden;
       display: flex; flex-direction: column; align-items: center;
     }
 
-    /* Twinkling Starry Background */
-    #starfield {
-      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    /* Ambient Starfield & Floating Fireflies */
+    #sky-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
     }
     .star {
       position: absolute; background: #fff3c4; border-radius: 50%;
       animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
-      opacity: 0.7;
     }
     @keyframes twinkle {
-      from { opacity: 0.2; transform: scale(0.8); }
-      to { opacity: 0.95; transform: scale(1.2); }
+      from { opacity: 0.2; transform: scale(0.75); }
+      to { opacity: 0.95; transform: scale(1.25); }
+    }
+    .firefly {
+      position: absolute; width: 6px; height: 6px; border-radius: 50%;
+      background: #ffd166;
+      box-shadow: 0 0 12px 3px rgba(255, 209, 102, 0.75);
+      animation: floatFirefly var(--fdur, 9s) ease-in-out infinite alternate;
+      opacity: 0.75;
+    }
+    @keyframes floatFirefly {
+      0% { transform: translate(0, 0) scale(0.8); opacity: 0.3; }
+      50% { opacity: 0.95; }
+      100% { transform: translate(var(--tx, 40px), var(--ty, -50px)) scale(1.15); opacity: 0.4; }
+    }
+    .bg-moon {
+      position: fixed; top: 34px; right: 8%; width: 72px; height: 72px;
+      border-radius: 50%;
+      box-shadow: inset -18px -6px 0 0 #fff3c4;
+      filter: drop-shadow(0 0 22px rgba(255, 243, 196, 0.45));
+      opacity: 0.85; pointer-events: none; z-index: 0;
     }
 
-    /* Top Bar & Hanging Lanterns */
+    /* Top Navigation Bar */
+    .navbar {
+      position: relative; z-index: 5; width: 100%; max-width: 1060px;
+      padding: 18px 20px 6px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-group { display: flex; gap: 10px; align-items: center; }
+
+    .glass-btn {
+      background: rgba(255, 248, 231, 0.1);
+      border: 1.5px solid rgba(255, 209, 102, 0.42);
+      color: #fff3c4; padding: 8px 16px; border-radius: 999px;
+      font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; backdrop-filter: blur(8px);
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .glass-btn:hover { background: rgba(255, 209, 102, 0.2); border-color: var(--gold); }
+    .glass-btn:active { transform: scale(0.95); }
+    .glass-btn.surprise {
+      background: linear-gradient(135deg, rgba(255, 183, 3, 0.28), rgba(255, 117, 143, 0.25));
+      border-color: rgba(255, 209, 102, 0.75);
+    }
+
+    /* Hero Header */
     header {
-      position: relative; z-index: 2; width: 100%; max-width: 1020px;
-      padding: 20px 20px 10px;
-      display: flex; flex-direction: column; align-items: center; text-align: center;
+      position: relative; z-index: 2; width: 100%; max-width: 960px;
+      padding: 8px 20px 14px; text-align: center;
+      display: flex; flex-direction: column; align-items: center;
     }
-    .top-bar {
-      width: 100%; display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 6px;
-    }
-    .pill-btn {
-      background: rgba(255, 243, 196, 0.12);
-      border: 2px solid rgba(255, 209, 102, 0.45);
-      color: #fff3c4; padding: 8px 16px; border-radius: 24px;
-      font-size: 14px; font-weight: 700; cursor: pointer;
-      backdrop-filter: blur(4px); transition: transform 0.15s, background 0.15s;
-    }
-    .pill-btn:active { transform: scale(0.95); background: rgba(255, 209, 102, 0.25); }
-
-    .lantern-row {
-      display: flex; justify-content: center; gap: 38px; margin-bottom: 4px;
-      pointer-events: none;
+    .lantern-garland {
+      display: flex; align-items: center; justify-content: center; gap: 36px;
+      margin-bottom: 4px; pointer-events: none;
     }
     .lantern {
-      font-size: 26px; filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.85));
-      animation: sway 4s ease-in-out infinite alternate;
+      font-size: 28px;
+      filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.9));
+      animation: sway 3.8s ease-in-out infinite alternate;
     }
-    .lantern:nth-child(2) { animation-delay: -1.3s; font-size: 22px; }
-    .lantern:nth-child(3) { animation-delay: -2.6s; }
+    .lantern:nth-child(2) { font-size: 20px; animation-delay: -1.2s; }
+    .lantern:nth-child(3) { animation-delay: -2.4s; }
     @keyframes sway {
-      from { transform: rotate(-6deg) translateY(0); }
-      to { transform: rotate(6deg) translateY(3px); }
+      from { transform: rotate(-7deg) translateY(0); }
+      to { transform: rotate(7deg) translateY(4px); }
     }
 
     .brand-title {
-      margin: 4px 0 6px; font-size: clamp(36px, 6vw, 54px);
-      font-weight: 900; letter-spacing: 3px; color: #ffd166;
-      text-shadow: 0 4px 20px rgba(255, 209, 102, 0.4), 0 2px 0 #7f5539;
+      font-family: 'Fredoka', 'Segoe UI', sans-serif;
+      margin: 0; font-size: clamp(40px, 7vw, 62px);
+      font-weight: 700; letter-spacing: 3px;
+      background: linear-gradient(180deg, #fff8d6 0%, #ffd166 55%, #f4a261 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 5px 18px rgba(255, 183, 3, 0.35));
+      line-height: 1.05;
     }
-    .brand-ribbon {
-      display: inline-block; background: rgba(255, 243, 196, 0.12);
-      border: 1px solid rgba(255, 209, 102, 0.4);
-      padding: 6px 20px; border-radius: 20px;
-      font-size: 14px; font-weight: 700; letter-spacing: 1.5px;
-      text-transform: uppercase; color: #fde8b3;
+    .brand-sub {
+      margin: 8px 0 14px; font-size: 16px; color: var(--text-muted);
+      font-weight: 700; max-width: 520px;
     }
+
+    .stats-strip {
+      display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      background: rgba(11, 16, 33, 0.55);
+      border: 1px solid rgba(255, 243, 196, 0.16);
+      padding: 8px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 800; color: #fde8b3;
+      backdrop-filter: blur(6px);
+    }
+    .stats-strip span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { opacity: 0.4; }
 
     /* 2x2 Game Grid */
     main {
-      position: relative; z-index: 2; width: 100%; max-width: 980px;
-      padding: 24px 20px 36px;
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+      position: relative; z-index: 2; width: 100%; max-width: 1040px;
+      padding: 22px 20px 44px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px;
     }
-    @media (max-width: 680px) {
-      main { grid-template-columns: 1fr; }
+    @media (max-width: 720px) {
+      main { grid-template-columns: 1fr; gap: 20px; }
+      .bg-moon { width: 52px; height: 52px; top: 72px; right: 5%; }
     }
 
     .game-card {
-      position: relative; border-radius: 20px; overflow: hidden;
-      background: #1b243b;
-      border: 3px solid rgba(255, 214, 112, 0.55);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      position: relative; border-radius: 24px; overflow: hidden;
+      background: var(--card-bg);
+      border: 2px solid rgba(255, 214, 112, 0.38);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
       display: flex; flex-direction: column;
       text-decoration: none; color: inherit;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      backdrop-filter: blur(10px);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s, box-shadow 0.22s;
     }
     .game-card:hover {
-      transform: translateY(-4px);
-      border-color: #ffd166;
-      box-shadow: 0 16px 40px rgba(255, 209, 102, 0.2);
+      transform: translateY(-6px);
+      border-color: var(--gold);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), 0 0 26px rgba(255, 209, 102, 0.22);
     }
+    .game-card:active { transform: translateY(-2px) scale(0.99); }
 
     .card-art {
       position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+      border-bottom: 2px solid rgba(255, 214, 112, 0.22);
     }
-    .card-art svg { width: 100%; height: 100%; display: block; }
+    .card-art svg {
+      width: 100%; height: 100%; display: block;
+      transition: transform 0.35s ease;
+    }
+    .game-card:hover .card-art svg { transform: scale(1.04); }
 
-    .badge {
-      position: absolute; top: 12px; right: 12px;
-      padding: 5px 12px; border-radius: 16px; font-size: 12px; font-weight: 800;
-      letter-spacing: 0.8px; text-transform: uppercase;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
-      background: #52b788; color: #0b2016;
+    .badge-row {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .tag-pill {
+      background: rgba(11, 16, 33, 0.72); color: #fff3c4;
+      border: 1px solid rgba(255, 243, 196, 0.25);
+      padding: 4px 11px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+      backdrop-filter: blur(4px);
+    }
+    .live-badge {
+      background: linear-gradient(135deg, #52b788, #2d9e6b);
+      color: #062115; padding: 5px 12px; border-radius: 999px;
+      font-size: 11px; font-weight: 900; letter-spacing: 0.7px;
+      text-transform: uppercase;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
     .card-body {
-      padding: 16px 18px 20px;
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
-      background: linear-gradient(180deg, rgba(27,36,59,0.95) 0%, #151d33 100%);
+      padding: 18px 20px 22px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
       flex: 1;
     }
+    .card-header-row {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
     .card-title {
-      margin: 0; font-size: 22px; font-weight: 800; color: #fff3c4;
+      font-family: 'Fredoka', 'Segoe UI', sans-serif;
+      margin: 0; font-size: 24px; font-weight: 700; color: #fff8d6;
+      letter-spacing: 0.4px;
     }
     .card-desc {
-      margin: 0 0 8px; font-size: 14px; color: #c9d6f0; line-height: 1.4;
+      margin: 0 0 6px; font-size: 14.5px; color: var(--text-muted);
+      line-height: 1.45;
     }
 
+    .card-footer {
+      width: 100%; margin-top: auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .meta-icons {
+      font-size: 13px; font-weight: 800; color: #9fb4de;
+      display: flex; gap: 10px;
+    }
     .play-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 11px 32px; border-radius: 26px; border: none;
-      background: linear-gradient(180deg, #ffe082 0%, #ffb703 100%);
-      color: #1b243b; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;
-      box-shadow: 0 4px 0 #b57c00, 0 6px 16px rgba(255, 183, 3, 0.35);
-      transition: transform 0.12s;
+      padding: 10px 28px; border-radius: 999px;
+      background: linear-gradient(180deg, var(--gold-bright) 0%, #ffb703 100%);
+      color: #162038; font-family: 'Fredoka', sans-serif;
+      font-size: 17px; font-weight: 700; letter-spacing: 0.6px;
+      box-shadow: 0 4px 0 var(--gold-dark), 0 8px 18px rgba(255, 183, 3, 0.32);
+      transition: transform 0.12s, box-shadow 0.12s;
     }
-    .game-card:active .play-btn { transform: translateY(2px); box-shadow: 0 2px 0 #b57c00; }
+    .game-card:active .play-btn {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--gold-dark);
+    }
 
-    /* Toast Notification */
-    #toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(90px);
-      background: #1b243b; color: #fff3c4; border: 2px solid #ffd166;
-      padding: 12px 22px; border-radius: 28px; font-size: 15px; font-weight: 700;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 20;
-      transition: transform 0.25s ease; text-align: center; max-width: 90%;
+    /* Safe for Kids Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(7, 11, 24, 0.78);
+      backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 30; padding: 20px;
     }
-    #toast.show { transform: translateX(-50%) translateY(0); }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #182240; border: 2px solid var(--gold);
+      border-radius: 24px; max-width: 440px; width: 100%;
+      padding: 26px 24px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-box h3 {
+      font-family: 'Fredoka', sans-serif; margin: 0 0 10px;
+      font-size: 24px; color: var(--gold);
+    }
+    .modal-box p {
+      margin: 0 0 18px; font-size: 15px; color: var(--text-muted); line-height: 1.5;
+    }
+    .modal-close {
+      padding: 10px 26px; border-radius: 999px; border: none;
+      background: var(--gold); color: #162038;
+      font-family: 'Fredoka', sans-serif; font-size: 16px; font-weight: 700;
+      cursor: pointer;
+    }
 
     footer {
       position: relative; z-index: 2; width: 100%;
-      padding: 18px 20px 28px; text-align: center;
-      font-size: 13px; color: #9fb0d4;
+      padding: 20px 20px 30px; text-align: center;
+      font-size: 13.5px; color: #96a9cf;
       border-top: 1px solid rgba(255, 243, 196, 0.1);
+      background: rgba(11, 16, 33, 0.45);
     }
-    footer strong { color: #ffd166; }
+    footer strong { color: var(--gold); }
   </style>
 </head>
 <body>
-  <div id="starfield"></div>
+  <div id="sky-layer"></div>
+  <div class="bg-moon"></div>
 
-  <header>
-    <div class="top-bar">
-      <div class="pill-btn" onclick="showToast('100% Free, Ad-Free & Child-Safe Browser Games!')">🛡️ Safe for Kids</div>
-      <button class="pill-btn" id="sound-btn" onclick="toggleSound()">🔊 Sound: ON</button>
+  <!-- Top Bar -->
+  <nav class="navbar">
+    <div class="nav-group">
+      <button class="glass-btn" onclick="openModal()">🛡️ Safe for Kids</button>
     </div>
+    <div class="nav-group">
+      <button class="glass-btn surprise" onclick="playRandomGame()">🎲 Surprise Me!</button>
+      <button class="glass-btn" id="sound-btn" onclick="toggleSound()">🔊 ON</button>
+    </div>
+  </nav>
 
-    <div class="lantern-row">
+  <!-- Hero -->
+  <header>
+    <div class="lantern-garland">
       <span class="lantern">🏮</span>
       <span class="lantern">✨</span>
       <span class="lantern">🏮</span>
     </div>
-
     <h1 class="brand-title">TWIGGLETAIL</h1>
-    <div class="brand-ribbon">Cozy Adventures for Kids</div>
+    <p class="brand-sub">Cozy, handcrafted 2D adventures built for curious kids worldwide.</p>
+    <div class="stats-strip">
+      <span>🎮 4 Playable Worlds</span>
+      <span class="dot">•</span>
+      <span>🌍 No Reading Needed</span>
+      <span class="dot">•</span>
+      <span>✨ 100% Free &amp; Ad-Free</span>
+    </div>
   </header>
 
+  <!-- 2x2 Game Showcase -->
   <main>
-    <!-- GAME 1: ECHO THREAD -->
+    <!-- 1. ECHO THREAD -->
     <a class="game-card" href="echo-thread.html">
       <div class="card-art">
-        <span class="badge">Play Now</span>
+        <div class="badge-row">
+          <span class="tag-pill">🏮 Origami Puzzle</span>
+          <span class="live-badge">Play Now</span>
+        </div>
         <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#162038"/><stop offset="100%" stop-color="#2e4066"/>
+              <stop offset="0%" stop-color="#131c36"/><stop offset="100%" stop-color="#314570"/>
             </linearGradient>
             <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#ffd166" stop-opacity="0.75"/>
+              <stop offset="0%" stop-color="#ffd166" stop-opacity="0.85"/>
               <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
             </radialGradient>
           </defs>
           <rect width="400" height="225" fill="url(#sky1)"/>
-          <circle cx="330" cy="45" r="22" fill="#fff3c4"/>
-          <circle cx="338" cy="40" r="19" fill="#1b2642"/>
-          <rect x="20" y="120" width="60" height="105" fill="#7f5539"/>
-          <polygon points="15,120 50,90 85,120" fill="#b08968"/>
-          <rect x="290" y="105" width="75" height="120" fill="#8d6e63"/>
-          <polygon points="285,105 327,72 370,105" fill="#d4a373"/>
-          <rect x="0" y="175" width="400" height="50" fill="#b08968"/>
-          <rect x="0" y="175" width="400" height="10" fill="#d4a373"/>
-          <path d="M 195 140 Q 250 95 315 135" fill="none" stroke="#ffd166" stroke-width="3" stroke-dasharray="6 5"/>
-          <circle cx="175" cy="142" r="45" fill="url(#glow1)"/>
-          <polygon points="175,112 198,142 175,172 152,142" fill="#ffb703" stroke="#fff3b0" stroke-width="2.5"/>
-          <circle cx="169" cy="140" r="2.5" fill="#1b243b"/>
-          <circle cx="181" cy="140" r="2.5" fill="#1b243b"/>
+          <circle cx="335" cy="46" r="22" fill="#fff3c4"/>
+          <circle cx="343" cy="41" r="19" fill="#182342"/>
+          <rect x="18" y="116" width="66" height="109" fill="#6f4830"/>
+          <polygon points="12,116 51,84 90,116" fill="#b08968"/>
+          <rect x="38" y="136" width="14" height="18" rx="2" fill="#ffd166" opacity="0.85"/>
+          <rect x="288" y="102" width="80" height="123" fill="#7c5c50"/>
+          <polygon points="282,102 328,68 374,102" fill="#d4a373"/>
+          <rect x="318" y="124" width="16" height="20" rx="2" fill="#ffd166" opacity="0.85"/>
+          <rect x="0" y="176" width="400" height="49" fill="#b08968"/>
+          <rect x="0" y="176" width="400" height="10" fill="#e6ccb2"/>
+          <path d="M 192 140 Q 252 88 318 134" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="6 5"/>
+          <circle cx="172" cy="142" r="52" fill="url(#glow1)"/>
+          <polygon points="172,110 196,142 172,174 148,142" fill="#ffb703" stroke="#fff3b0" stroke-width="2.5"/>
+          <circle cx="166" cy="140" r="2.6" fill="#1b243b"/>
+          <circle cx="178" cy="140" r="2.6" fill="#1b243b"/>
+          <path d="M 169 147 Q 172 150 175 147" fill="none" stroke="#1b243b" stroke-width="2" stroke-linecap="round"/>
         </svg>
       </div>
       <div class="card-body">
-        <h2 class="card-title">Echo Thread</h2>
+        <div class="card-header-row">
+          <h2 class="card-title">Echo Thread</h2>
+        </div>
         <p class="card-desc">Fold into a Lantern, Crane, Box, or Boat to explore a sleeping paper city.</p>
-        <span class="play-btn">PLAY ▶</span>
+        <div class="card-footer">
+          <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
+          <span class="play-btn">PLAY ▶</span>
+        </div>
       </div>
     </a>
 
-    <!-- GAME 2: PUDDLE JUMPERS -->
+    <!-- 2. PUDDLE JUMPERS -->
     <a class="game-card" href="puddle-jumpers.html">
       <div class="card-art">
-        <span class="badge">Play Now</span>
+        <div class="badge-row">
+          <span class="tag-pill">🐸 Water &amp; Bounce</span>
+          <span class="live-badge">Play Now</span>
+        </div>
         <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#8ecae6"/><stop offset="100%" stop-color="#caf0f8"/>
+              <stop offset="0%" stop-color="#56cfe1"/><stop offset="100%" stop-color="#d8f3dc"/>
             </linearGradient>
           </defs>
           <rect width="400" height="225" fill="url(#sky2)"/>
-          <ellipse cx="200" cy="185" rx="230" ry="75" fill="#48cae4"/>
-          <ellipse cx="95" cy="175" rx="34" ry="12" fill="#52b788"/>
-          <ellipse cx="315" cy="185" rx="40" ry="14" fill="#40916c"/>
-          <polygon points="155,155 245,155 230,178 170,178" fill="#ffffff" stroke="#90e0ef" stroke-width="2"/>
-          <polygon points="200,115 225,155 175,155" fill="#f8f9fa" stroke="#90e0ef" stroke-width="2"/>
-          <circle cx="200" cy="142" r="14" fill="#52b788"/>
-          <circle cx="194" cy="133" r="4.5" fill="#52b788"/>
-          <circle cx="206" cy="133" r="4.5" fill="#52b788"/>
-          <circle cx="194" cy="133" r="2" fill="#1b243b"/>
-          <circle cx="206" cy="133" r="2" fill="#1b243b"/>
+          <ellipse cx="90" cy="150" rx="130" ry="45" fill="#74c69d" opacity="0.5"/>
+          <ellipse cx="320" cy="155" rx="140" ry="50" fill="#52b788" opacity="0.5"/>
+          <ellipse cx="200" cy="190" rx="240" ry="75" fill="#0096c7"/>
+          <ellipse cx="200" cy="184" rx="220" ry="60" fill="#48cae4"/>
+          <ellipse cx="92" cy="176" rx="36" ry="12" fill="#40916c"/>
+          <ellipse cx="318" cy="186" rx="42" ry="14" fill="#2d6a4f"/>
+          <polygon points="152,154 248,154 232,179 168,179" fill="#ffffff" stroke="#90e0ef" stroke-width="2.5"/>
+          <polygon points="200,112 226,154 174,154" fill="#f8f9fa" stroke="#90e0ef" stroke-width="2.5"/>
+          <circle cx="200" cy="141" r="15" fill="#52b788" stroke="#1b4332" stroke-width="1.5"/>
+          <circle cx="193" cy="131" r="5" fill="#52b788"/>
+          <circle cx="207" cy="131" r="5" fill="#52b788"/>
+          <circle cx="193" cy="131" r="2.2" fill="#081c15"/>
+          <circle cx="207" cy="131" r="2.2" fill="#081c15"/>
+          <path d="M 195 144 Q 200 148 205 144" fill="none" stroke="#081c15" stroke-width="2" stroke-linecap="round"/>
         </svg>
       </div>
       <div class="card-body">
-        <h2 class="card-title">Puddle Jumpers</h2>
-        <p class="card-desc">Team up as a paper boat and a pond frog across a giant rainy backyard.</p>
-        <span class="play-btn">PLAY ▶</span>
+        <div class="card-header-row">
+          <h2 class="card-title">Puddle Jumpers</h2>
+        </div>
+        <p class="card-desc">Team up as a bouncy pond frog and a paper boat across a giant rainy backyard.</p>
+        <div class="card-footer">
+          <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
+          <span class="play-btn">PLAY ▶</span>
+        </div>
       </div>
     </a>
 
-    <!-- GAME 3: SHADOW WEAVER -->
+    <!-- 3. SHADOW WEAVER -->
     <a class="game-card" href="shadow-weaver.html">
       <div class="card-art">
-        <span class="badge">Play Now</span>
+        <div class="badge-row">
+          <span class="tag-pill">💡 Light &amp; Shadow</span>
+          <span class="live-badge">Play Now</span>
+        </div>
         <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
-          <rect width="400" height="225" fill="#2b213a"/>
-          <polygon points="75,155 370,35 370,225 75,200" fill="#ffb703" opacity="0.22"/>
-          <rect x="52" y="160" width="16" height="45" fill="#7f5539"/>
-          <polygon points="35,160 85,160 72,125 48,125" fill="#ffd166"/>
-          <rect x="135" y="150" width="90" height="12" rx="4" fill="#140f1f"/>
-          <rect x="245" y="120" width="90" height="12" rx="4" fill="#140f1f"/>
-          <circle cx="170" cy="134" r="16" fill="#140f1f"/>
-          <circle cx="285" cy="102" r="14" fill="#140f1f"/>
-          <circle cx="235" cy="82" r="18" fill="#ffd166" opacity="0.35"/>
-          <circle cx="235" cy="82" r="6" fill="#fff3b0"/>
-          <path d="M 200 95 Q 218 90 232 84" fill="none" stroke="#ffd166" stroke-width="2" stroke-dasharray="4 4"/>
+          <defs>
+            <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e1530"/><stop offset="100%" stop-color="#3c2647"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="225" fill="url(#sky3)"/>
+          <polygon points="75,155 385,25 385,225 75,205" fill="#ffb703" opacity="0.24"/>
+          <rect x="52" y="160" width="16" height="48" fill="#7f5539"/>
+          <polygon points="34,160 86,160 72,122 48,122" fill="#ffd166"/>
+          <rect x="132" y="150" width="94" height="13" rx="5" fill="#140d21"/>
+          <rect x="244" y="118" width="94" height="13" rx="5" fill="#140d21"/>
+          <circle cx="170" cy="133" r="17" fill="#140d21"/>
+          <circle cx="288" cy="100" r="15" fill="#140d21"/>
+          <circle cx="236" cy="80" r="24" fill="#ffd166" opacity="0.35"/>
+          <circle cx="236" cy="80" r="7" fill="#fff3b0"/>
+          <path d="M 192 98 Q 215 92 232 82" fill="none" stroke="#ffd166" stroke-width="2.5" stroke-dasharray="4 4"/>
         </svg>
       </div>
       <div class="card-body">
-        <h2 class="card-title">Shadow Weaver</h2>
-        <p class="card-desc">Guide a glowing firefly by turning toy shadows into magical bridges.</p>
-        <span class="play-btn">PLAY ▶</span>
+        <div class="card-header-row">
+          <h2 class="card-title">Shadow Weaver</h2>
+        </div>
+        <p class="card-desc">Switch between warm lamp and moonlight to turn toy shadows into solid bridges.</p>
+        <div class="card-footer">
+          <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
+          <span class="play-btn">PLAY ▶</span>
+        </div>
       </div>
     </a>
 
-    <!-- GAME 4: SEEDLING EXPRESS -->
+    <!-- 4. SEEDLING EXPRESS -->
     <a class="game-card" href="seedling-express.html">
       <div class="card-art">
-        <span class="badge">Play Now</span>
+        <div class="badge-row">
+          <span class="tag-pill">🌼 Wind &amp; Nature</span>
+          <span class="live-badge">Play Now</span>
+        </div>
         <svg viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="sky4" x1="0" y1="0" x2="0" y2="1">
@@ -279,33 +448,49 @@
             </linearGradient>
           </defs>
           <rect width="400" height="225" fill="url(#sky4)"/>
-          <ellipse cx="110" cy="215" rx="180" ry="65" fill="#90be6d"/>
-          <ellipse cx="310" cy="220" rx="190" ry="75" fill="#f9c74f"/>
-          <path d="M 60 115 Q 150 75 240 110 T 360 85" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7"/>
-          <circle cx="185" cy="95" r="24" fill="#ffffff" opacity="0.9"/>
-          <line x1="185" y1="119" x2="178" y2="150" stroke="#7f5539" stroke-width="3"/>
-          <circle cx="179" cy="94" r="2.5" fill="#2b2d42"/>
-          <circle cx="191" cy="94" r="2.5" fill="#2b2d42"/>
-          <polygon points="315,45 332,62 315,79 298,62" fill="#f94144"/>
+          <circle cx="72" cy="52" r="24" fill="#fff3b0" opacity="0.9"/>
+          <ellipse cx="110" cy="218" rx="190" ry="68" fill="#90be6d"/>
+          <ellipse cx="312" cy="222" rx="195" ry="76" fill="#f9c74f"/>
+          <path d="M 55 118 Q 148 72 242 112 T 368 82" fill="none" stroke="#ffffff" stroke-width="3.5" opacity="0.78"/>
+          <circle cx="185" cy="95" r="25" fill="#ffffff" stroke="#e09f3e" stroke-width="2"/>
+          <line x1="185" y1="120" x2="178" y2="152" stroke="#7f5539" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="179" cy="94" r="2.6" fill="#2b2d42"/>
+          <circle cx="191" cy="94" r="2.6" fill="#2b2d42"/>
+          <path d="M 182 101 Q 185 104 188 101" fill="none" stroke="#2b2d42" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="318,42 336,60 318,78 300,60" fill="#f94144" stroke="#ffd166" stroke-width="2"/>
         </svg>
       </div>
       <div class="card-body">
-        <h2 class="card-title">Seedling Express</h2>
-        <p class="card-desc">Ride gentle autumn breezes as a cheerful dandelion seed across the hills.</p>
-        <span class="play-btn">PLAY ▶</span>
+        <div class="card-header-row">
+          <h2 class="card-title">Seedling Express</h2>
+        </div>
+        <p class="card-desc">Ride sparkling breezes and bounce off mushrooms as a cheerful dandelion seed.</p>
+        <div class="card-footer">
+          <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
+          <span class="play-btn">PLAY ▶</span>
+        </div>
       </div>
     </a>
   </main>
 
   <footer>
-    <strong>Twiggletail</strong> • Handcrafted Adventures for Kids Worldwide • 100% Free • No Ads • Instant Browser Play
+    <strong>Twiggletail</strong> • Original Adventures for Kids Worldwide • 100% Free • Zero Ads • Play Instantly in Browser
   </footer>
 
-  <div id="toast"></div>
+  <!-- Safe for Kids Modal -->
+  <div class="modal-backdrop" id="info-modal" onclick="closeModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3>🛡️ Built Safe for Kids</h3>
+      <p>
+        Every <strong>Twiggletail</strong> game is 100% free, ad-free, and runs directly in your browser with no downloads, no sign-ups, and no text-heavy menus.
+      </p>
+      <button class="modal-close" onclick="closeModal()">Got It!</button>
+    </div>
+  </div>
 
 <script>
-  // Generate Twinkling Stars
-  const sf = document.getElementById('starfield');
+  // Build Twinkling Stars & Drifting Fireflies
+  const sky = document.getElementById('sky-layer');
   for (let i = 0; i < 65; i++) {
     const s = document.createElement('div');
     s.className = 'star';
@@ -313,21 +498,28 @@
     s.style.width = size + 'px';
     s.style.height = size + 'px';
     s.style.left = Math.random() * 100 + '%';
-    s.style.top = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 85 + '%';
     s.style.setProperty('--dur', (2 + Math.random() * 3.5) + 's');
-    sf.appendChild(s);
+    sky.appendChild(s);
+  }
+  for (let i = 0; i < 12; i++) {
+    const f = document.createElement('div');
+    f.className = 'firefly';
+    f.style.left = (10 + Math.random() * 80) + '%';
+    f.style.top = (15 + Math.random() * 70) + '%';
+    f.style.setProperty('--fdur', (6 + Math.random() * 6) + 's');
+    f.style.setProperty('--tx', (Math.random() * 90 - 45) + 'px');
+    f.style.setProperty('--ty', (Math.random() * -80 - 20) + 'px');
+    sky.appendChild(f);
   }
 
-  // Soft Web Audio Chime for top bar buttons
-  let audioCtx = null;
-  let soundOn = true;
-
+  // Soft Web Audio Chime
+  let audioCtx = null, soundOn = true;
   function toggleSound() {
     soundOn = !soundOn;
-    document.getElementById('sound-btn').textContent = soundOn ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+    document.getElementById('sound-btn').textContent = soundOn ? '🔊 ON' : '🔇 OFF';
     if (soundOn) playChime();
   }
-
   function playChime() {
     if (!soundOn) return;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -345,14 +537,23 @@
     osc.start(); osc.stop(audioCtx.currentTime + 0.18);
   }
 
-  let toastTimer = null;
-  function showToast(msg) {
+  function openModal() {
     playChime();
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+    document.getElementById('info-modal').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('info-modal').classList.remove('open');
+  }
+
+  function playRandomGame() {
+    const games = [
+      'echo-thread.html',
+      'puddle-jumpers.html',
+      'shadow-weaver.html',
+      'seedling-express.html'
+    ];
+    const pick = games[Math.floor(Math.random() * games.length)];
+    window.location.href = pick;
   }
 </script>
 </body>
