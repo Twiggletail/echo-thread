@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Puddle Jumpers — Twiggletail</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body {
+      margin: 0; padding: 0; background: #0d2b2a; color: #f4fdfb;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100vh; overflow: hidden;
+    }
+    #game-wrap {
+      position: relative; width: 100%; max-width: 960px; aspect-ratio: 16 / 9;
+      background: #1b4332; border-radius: 14px; overflow: hidden;
+      box-shadow: 0 14px 44px rgba(0,0,0,0.55); border: 3px solid #52b788;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    #hud {
+      position: absolute; top: 10px; left: 12px; right: 12px;
+      display: none; justify-content: space-between; align-items: center;
+      pointer-events: none; font-weight: 700; font-size: 14px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5); z-index: 4; flex-wrap: wrap; gap: 6px;
+    }
+    .hud-group { display: flex; gap: 6px; align-items: center; }
+    .pill {
+      background: rgba(13, 43, 42, 0.78); padding: 5px 11px;
+      border-radius: 20px; border: 1px solid rgba(149, 213, 178, 0.45);
+    }
+    .power-pill {
+      background: rgba(72, 202, 228, 0.28); border-color: #90e0ef; color: #caf0f8;
+      display: none;
+    }
+    .icon-pill { pointer-events: auto; cursor: pointer; font-size: 15px; padding: 5px 10px; text-decoration: none; color: #fff; }
+    #controls {
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      display: none; justify-content: space-between; align-items: flex-end;
+      pointer-events: none; z-index: 4;
+    }
+    .ctrl-group { display: flex; gap: 8px; pointer-events: auto; }
+    .btn {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: rgba(13, 43, 42, 0.45); border: 2px solid rgba(255, 255, 255, 0.55);
+      color: #ffffff; font-size: 22px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px); cursor: pointer;
+    }
+    .btn:active, .btn.active {
+      background: rgba(82, 183, 136, 0.75); border-color: #d8f3dc; transform: scale(0.94);
+    }
+    .form-btn { width: 56px; height: 56px; font-size: 24px; border-radius: 16px; }
+
+    /* Overlays */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(11, 37, 36, 0.86);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 14px; z-index: 10; padding: 20px;
+      backdrop-filter: blur(3px);
+    }
+    .studio-tag {
+      font-size: 13px; letter-spacing: 3px; text-transform: uppercase;
+      color: #95d5b2; font-weight: 700; margin: 0;
+    }
+    .game-title {
+      margin: 0; font-size: 42px; color: #90e0ef; letter-spacing: 1px;
+      text-shadow: 0 4px 18px rgba(144, 224, 239, 0.35);
+    }
+    .subtitle { margin: 0; font-size: 16px; color: #d8f3dc; max-width: 480px; }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+    .action-btn {
+      padding: 12px 26px; border-radius: 26px; border: none;
+      background: #52b788; color: #081c15; font-size: 17px; font-weight: 800;
+      cursor: pointer; text-decoration: none;
+      box-shadow: 0 4px 14px rgba(82, 183, 136, 0.35);
+    }
+    .action-btn.secondary {
+      background: rgba(255, 255, 255, 0.14); color: #f4fdfb;
+      border: 2px solid rgba(149, 213, 178, 0.45); box-shadow: none;
+    }
+    .action-btn:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="pill" id="level-label">Level 1</div>
+        <div class="pill" id="hearts-label">❤️❤️❤️</div>
+        <div class="pill power-pill" id="power-label">💧 Dew Boost</div>
+      </div>
+      <div class="hud-group">
+        <div class="pill" id="score-label">Score: 0</div>
+        <div class="pill" id="gem-label">🪷 0 / 6</div>
+        <div class="pill icon-pill" id="btn-sound" onclick="toggleSound()">🔊</div>
+        <div class="pill icon-pill" onclick="showTitle()">🏠</div>
+      </div>
+    </div>
+
+    <!-- Touch Controls -->
+    <div id="controls">
+      <div class="ctrl-group">
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-right">▶</div>
+      </div>
+      <div class="ctrl-group">
+        <div class="btn form-btn active" id="btn-frog">🐸</div>
+        <div class="btn form-btn" id="btn-boat">⛵</div>
+        <div class="btn" id="btn-jump">▲</div>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div class="overlay" id="title-overlay">
+      <p class="studio-tag">Twiggletail Presents</p>
+      <h1 class="game-title">PUDDLE JUMPERS</h1>
+      <p class="subtitle">Leap off bouncy lily pads as a Pond Frog, sail deep puddles as a Paper Boat, and cross the rainy backyard in 3 attempts!</p>
+      <div class="btn-row">
+        <button class="action-btn" onclick="startLevel(0)">▶ Level 1: Garden Path</button>
+        <button class="action-btn secondary" onclick="startLevel(1)">🌊 Level 2: Hose Waterfall</button>
+        <a class="action-btn secondary" href="index.html">🏠 Studio Hub</a>
+      </div>
+    </div>
+
+    <!-- Win Screen -->
+    <div class="overlay" id="win-overlay" style="display:none;">
+      <h1 class="game-title" id="win-title" style="font-size:34px;">Level Complete!</h1>
+      <p class="subtitle" id="win-stats"></p>
+      <div class="btn-row">
+        <button class="action-btn" id="btn-next-level" onclick="nextLevel()">Next Level →</button>
+        <button class="action-btn secondary" onclick="startLevel(currentLevel)">Replay</button>
+        <a class="action-btn secondary" href="index.html">🏠 Studio Hub</a>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="overlay" id="gameover-overlay" style="display:none;">
+      <h1 class="game-title" style="font-size:36px; color:#ff758f;">Out of Attempts!</h1>
+      <p class="subtitle" id="gameover-stats">You used all 3 attempts. Give it another try!</p>
+      <div class="btn-row">
+        <button class="action-btn" onclick="startLevel(currentLevel)">🔄 Retry Level</button>
+        <a class="action-btn secondary" href="index.html">🏠 Studio Hub</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = 960, H = 540;
+
+// --- BUILT-IN WEB AUDIO ---
+let audioCtx = null, soundOn = true;
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+}
+function playTone(f1, f2, dur, type = 'sine', vol = 0.14) {
+  if (!soundOn) return;
+  initAudio();
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f1, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(f2, audioCtx.currentTime + dur);
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+function playJump() { playTone(220, 480, 0.13, 'triangle', 0.13); }
+function playBounce() { playTone(280, 720, 0.18, 'sine', 0.16); }
+function playSwitchForm() { playTone(420, 560, 0.08, 'triangle', 0.1); }
+function playSplash() { playTone(360, 150, 0.16, 'sine', 0.12); }
+function playGem() {
+  playTone(620, 880, 0.1, 'sine', 0.14);
+  setTimeout(() => playTone(880, 1180, 0.16, 'sine', 0.14), 80);
+}
+function playPowerUp() {
+  [440, 554, 659, 880].forEach((n, i) => setTimeout(() => playTone(n, n * 1.04, 0.14, 'sine', 0.13), i * 60));
+}
+function playHurt() { playTone(280, 120, 0.24, 'sawtooth', 0.1); }
+function playShieldSave() { playTone(500, 760, 0.2, 'triangle', 0.14); }
+function playWin() {
+  [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => playTone(n, n * 1.02, 0.25, 'triangle', 0.15), i * 105));
+}
+
+// --- LEVELS (7–8 Hurdles Each, Gentle Step-ups <= 45px) ---
+const LEVELS = [
+  {
+    name: 'Level 1: Garden Path',
+    worldW: 4650,
+    skyTop: '#6ec1e4', skyBot: '#d8f3dc',
+    spawn: { x: 70, y: 340 },
+    platforms: [
+      { x: 0, y: 420, w: 380, h: 120 },         // Start grass bank
+      { x: 720, y: 400, w: 260, h: 140 },       // Hurdle 1: After Puddle 1
+      { x: 1180, y: 360, w: 260, h: 180 },      // Hurdle 2: After Lily Pad 1 (+40px)
+      { x: 1820, y: 405, w: 280, h: 135 },      // Hurdle 3: After Puddle 2
+      { x: 2520, y: 385, w: 260, h: 155 },      // Hurdle 4: After Moving Leaf Raft
+      { x: 3180, y: 365, w: 260, h: 175 },      // Hurdle 5: After Puddle 3
+      { x: 3640, y: 330, w: 260, h: 210 },      // Hurdle 6: After Lily Pad 2 (+35px)
+      { x: 4260, y: 380, w: 390, h: 160 }       // Hurdle 7: Final Puddle -> Garden Gate
+    ],
+    lilypads: [
+      { x: 1030, y: 410, w: 90, h: 18 },
+      { x: 3490, y: 385, w: 90, h: 18 }
+    ],
+    movers: [
+      { x: 2160, y: 395, w: 125, h: 20, minX: 2140, maxX: 2350, speed: 1.6, dir: 1 }
+    ],
+    waters: [
+      { x: 380, y: 435, w: 340, h: 105, hint: true },
+      { x: 1440, y: 435, w: 380, h: 105, hint: false },
+      { x: 2780, y: 430, w: 400, h: 110, hint: false },
+      { x: 3900, y: 435, w: 360, h: 105, hint: false }
+    ],
+    powerups: [
+      { x: 1310, y: 305, type: 'dew' },
+      { x: 2650, y: 330, type: 'shield' }
+    ],
+    checkpoints: [
+      { triggerX: 740, x: 760, y: 340 },
+      { triggerX: 1840, x: 1860, y: 345 },
+      { triggerX: 3200, x: 3220, y: 305 }
+    ],
+    gems: [
+      { x: 550, y: 375 },
+      { x: 1075, y: 265 },
+      { x: 1630, y: 375 },
+      { x: 2300, y: 325 },
+      { x: 2980, y: 370 },
+      { x: 3535, y: 245 }
+    ],
+    exit: { x: 4470, y: 260, w: 80, h: 120 }
+  },
+  {
+    name: 'Level 2: Hose Waterfall',
+    worldW: 4950,
+    skyTop: '#4895ef', skyBot: '#caf0f8',
+    spawn: { x: 70, y: 340 },
+    platforms: [
+      { x: 0, y: 420, w: 340, h: 120 },         // Start mud bank
+      { x: 720, y: 395, w: 230, h: 145 },       // Hurdle 1: Wide Puddle 1
+      { x: 1280, y: 350, w: 240, h: 190 },      // Hurdle 2: Double Lily Bounce (+45px)
+      { x: 1920, y: 395, w: 250, h: 145 },      // Hurdle 3: Stream Crossing
+      { x: 2600, y: 380, w: 240, h: 160 },      // Hurdle 4: Moving Raft 1
+      { x: 3240, y: 395, w: 240, h: 145 },      // Hurdle 5: Wide Puddle 2
+      { x: 3820, y: 355, w: 240, h: 185 },      // Hurdle 6: Lily Pad Canyon (+40px)
+      { x: 4520, y: 370, w: 430, h: 170 }       // Hurdle 7 & 8: Final Raft + Waterfall Exit
+    ],
+    lilypads: [
+      { x: 1010, y: 410, w: 85, h: 18 },
+      { x: 1145, y: 380, w: 85, h: 18 },
+      { x: 3545, y: 405, w: 85, h: 18 },
+      { x: 3680, y: 375, w: 85, h: 18 }
+    ],
+    movers: [
+      { x: 2230, y: 390, w: 125, h: 20, minX: 2210, maxX: 2430, speed: 1.8, dir: 1 },
+      { x: 4130, y: 370, w: 125, h: 20, minX: 4110, maxX: 4340, speed: 1.9, dir: 1 }
+    ],
+    waters: [
+      { x: 340, y: 435, w: 380, h: 105, hint: true },
+      { x: 1520, y: 430, w: 400, h: 110, hint: false },
+      { x: 2840, y: 435, w: 400, h: 105, hint: false }
+    ],
+    powerups: [
+      { x: 1400, y: 295, type: 'dew' },
+      { x: 2720, y: 325, type: 'shield' }
+    ],
+    checkpoints: [
+      { triggerX: 740, x: 760, y: 335 },
+      { triggerX: 1940, x: 1960, y: 335 },
+      { triggerX: 3260, x: 3280, y: 335 }
+    ],
+    gems: [
+      { x: 530, y: 375 },
+      { x: 1185, y: 240 },
+      { x: 1720, y: 370 },
+      { x: 2380, y: 320 },
+      { x: 3040, y: 375 },
+      { x: 4280, y: 300 }
+    ],
+    exit: { x: 4750, y: 250, w: 80, h: 120 }
+  }
+];
+
+// --- STATE ---
+let mode = 'title', currentLevel = 0, lvl = LEVELS[0];
+let camX = 0, tick = 0, score = 0, attempts = 3;
+let dewTimer = 0, hasShield = false;
+const keys = { left: false, right: false, jump: false };
+
+const player = {
+  x: 70, y: 340, w: 38, h: 38, vx: 0, vy: 0,
+  onGround: false, inWater: false, coyote: 0,
+  form: 'frog', spawnX: 70, spawnY: 340, facing: 1
+};
+
+let activeMovers = [], gems = [], powerups = [];
+const raindrops = Array.from({ length: 45 }, (_, i) => ({
+  x: (i * 107) % W, y: (i * 59) % H, speed: 6 + (i % 4)
+}));
+
+function setForm(f, silent = false) {
+  if (player.form !== f && !silent) playSwitchForm();
+  player.form = f;
+  ['frog', 'boat'].forEach(id => {
+    document.getElementById('btn-' + id).classList.toggle('active', id === f);
+  });
+}
+
+function updateHUD() {
+  document.getElementById('hearts-label').textContent = '❤️'.repeat(attempts) + '🖤'.repeat(3 - attempts);
+  document.getElementById('score-label').textContent = `Score: ${score}`;
+  const got = gems.filter(g => g.got).length;
+  document.getElementById('gem-label').textContent = `🪷 ${got} / ${gems.length}`;
+
+  const pEl = document.getElementById('power-label');
+  if (dewTimer > 0) {
+    pEl.style.display = 'inline-block';
+    pEl.textContent = `💧 Dew ${Math.ceil(dewTimer / 60)}s`;
+  } else if (hasShield) {
+    pEl.style.display = 'inline-block';
+    pEl.textContent = `🍃 Leaf Shield`;
+  } else {
+    pEl.style.display = 'none';
+  }
+}
+
+function showTitle() {
+  mode = 'title';
+  document.getElementById('title-overlay').style.display = 'flex';
+  document.getElementById('win-overlay').style.display = 'none';
+  document.getElementById('gameover-overlay').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('controls').style.display = 'none';
+}
+
+function startLevel(idx) {
+  initAudio();
+  currentLevel = idx;
+  lvl = LEVELS[idx];
+  mode = 'play';
+  camX = 0; attempts = 3; score = 0; dewTimer = 0; hasShield = false;
+
+  player.x = lvl.spawn.x; player.y = lvl.spawn.y;
+  player.spawnX = lvl.spawn.x; player.spawnY = lvl.spawn.y;
+  player.vx = 0; player.vy = 0; player.coyote = 0; player.inWater = false;
+
+  activeMovers = lvl.movers.map(m => ({ ...m }));
+  gems = lvl.gems.map(g => ({ ...g, got: false }));
+  powerups = lvl.powerups.map(p => ({ ...p, got: false }));
+
+  document.getElementById('level-label').textContent = lvl.name;
+  setForm('frog', true);
+  updateHUD();
+
+  document.getElementById('title-overlay').style.display = 'none';
+  document.getElementById('win-overlay').style.display = 'none';
+  document.getElementById('gameover-overlay').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('controls').style.display = 'flex';
+}
+
+function nextLevel() {
+  if (currentLevel + 1 < LEVELS.length) startLevel(currentLevel + 1);
+  else showTitle();
+}
+
+function handleMistake() {
+  if (hasShield) {
+    hasShield = false;
+    playShieldSave();
+    player.x = player.spawnX; player.y = player.spawnY; player.vx = 0; player.vy = 0;
+    updateHUD();
+    return;
+  }
+  attempts--;
+  playHurt();
+  updateHUD();
+  if (attempts <= 0) {
+    mode = 'gameover';
+    document.getElementById('gameover-stats').textContent = `Final Score: ${score} — You used all 3 attempts!`;
+    document.getElementById('gameover-overlay').style.display = 'flex';
+  } else {
+    player.x = player.spawnX; player.y = player.spawnY; player.vx = 0; player.vy = 0;
+  }
+}
+
+// --- INPUTS ---
+window.addEventListener('keydown', e => {
+  if (mode !== 'play') return;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = true;
+  if (e.key === '1') setForm('frog');
+  if (e.key === '2') setForm('boat');
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+});
+function bindHold(id, k) {
+  const el = document.getElementById(id);
+  const on = e => { e.preventDefault(); initAudio(); keys[k] = true; el.classList.add('active'); };
+  const off = e => { e.preventDefault(); keys[k] = false; el.classList.remove('active'); };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
+  el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off);
+}
+bindHold('btn-left', 'left'); bindHold('btn-right', 'right'); bindHold('btn-jump', 'jump');
+document.getElementById('btn-frog').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); setForm('frog'); });
+document.getElementById('btn-boat').addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); setForm('boat'); });
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+// --- UPDATE ---
+function update() {
+  tick++;
+  if (mode !== 'play') return;
+
+  if (dewTimer > 0) {
+    dewTimer--;
+    if (dewTimer % 30 === 0) updateHUD();
+  }
+
+  for (const m of activeMovers) {
+    const prevX = m.x;
+    m.x += m.speed * m.dir;
+    if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
+    if (m.x >= m.maxX) { m.x = m.maxX; m.dir = -1; }
+    m.dx = m.x - prevX;
+  }
+
+  const boost = dewTimer > 0 ? 1.25 : 1.0;
+  let speed = player.form === 'frog' ? 4.8 : (player.inWater ? 5.2 : 3.4);
+  speed *= boost;
+
+  if (keys.left) { player.vx = -speed; player.facing = -1; }
+  else if (keys.right) { player.vx = speed; player.facing = 1; }
+  else { player.vx *= player.inWater ? 0.9 : 0.78; }
+
+  if (player.onGround || player.inWater) player.coyote = 8;
+  else if (player.coyote > 0) player.coyote--;
+
+  if (keys.jump && player.coyote > 0) {
+    const jBoost = dewTimer > 0 ? 1.14 : 1.0;
+    player.vy = (player.form === 'frog' ? -12.6 : -11.4) * jBoost;
+    player.onGround = false; player.inWater = false; player.coyote = 0;
+    playJump();
+  }
+
+  player.vy += 0.46;
+
+  const solids = [...lvl.platforms, ...activeMovers];
+
+  // Horizontal
+  player.x += player.vx;
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.w > lvl.worldW) player.x = lvl.worldW - player.w;
+  for (const s of solids) {
+    if (rectsOverlap(player, s)) {
+      if (player.vx > 0) player.x = s.x - player.w;
+      else if (player.vx < 0) player.x = s.x + s.w;
+      player.vx = 0;
+    }
+  }
+
+  // Vertical
+  player.y += player.vy;
+  player.onGround = false;
+  for (const s of solids) {
+    if (rectsOverlap(player, s)) {
+      if (player.vy > 0) {
+        player.y = s.y - player.h; player.vy = 0; player.onGround = true;
+        if (s.dx) player.x += s.dx;
+      } else if (player.vy < 0) {
+        player.y = s.y + s.h; player.vy = 0;
+      }
+    }
+  }
+
+  // Bouncy Lily Pads (Frog bounces extra high!)
+  for (const lp of lvl.lilypads) {
+    if (player.vy > 0 && rectsOverlap(player, lp) && (player.y + player.h - player.vy) <= lp.y + 12) {
+      player.y = lp.y - player.h;
+      player.vy = player.form === 'frog' ? -15.2 : -10.5;
+      playBounce();
+    }
+  }
+
+  // Water Puddles
+  let wasInWater = player.inWater;
+  player.inWater = false;
+  for (const wt of lvl.waters) {
+    if (rectsOverlap(player, wt)) {
+      if (player.form === 'boat') {
+        const floatY = wt.y - player.h + 12;
+        if (player.y >= floatY && player.vy >= 0) {
+          player.y = floatY; player.vy = 0; player.inWater = true;
+          if (!wasInWater) playSplash();
+        }
+      } else {
+        handleMistake();
+        return;
+      }
+    }
+  }
+
+  // Checkpoints
+  if (player.onGround) {
+    for (const cp of lvl.checkpoints) {
+      if (player.x > cp.triggerX && player.spawnX < cp.triggerX) {
+        player.spawnX = cp.x; player.spawnY = cp.y;
+      }
+    }
+  }
+
+  if (player.y > H + 60) { handleMistake(); return; }
+
+  // Gems
+  for (const g of gems) {
+    if (!g.got && Math.hypot((player.x + player.w/2) - g.x, (player.y + player.h/2) - g.y) < 38) {
+      g.got = true; score += 100; playGem(); updateHUD();
+    }
+  }
+
+  // Power-Ups
+  for (const p of powerups) {
+    if (!p.got && Math.hypot((player.x + player.w/2) - p.x, (player.y + player.h/2) - p.y) < 38) {
+      p.got = true; score += 150;
+      if (p.type === 'dew') dewTimer = 600;
+      if (p.type === 'shield') hasShield = true;
+      playPowerUp(); updateHUD();
+    }
+  }
+
+  // Exit
+  if (rectsOverlap(player, lvl.exit)) {
+    mode = 'win';
+    score += 500 + (attempts * 100);
+    updateHUD();
+    playWin();
+    const got = gems.filter(g => g.got).length;
+    document.getElementById('win-title').textContent =
+      currentLevel === LEVELS.length - 1 ? 'Backyard Adventure Complete!' : `${lvl.name} Complete!`;
+    document.getElementById('win-stats').textContent =
+      `Score: ${score}  |  Lotus: ${got}/${gems.length}  |  Attempts Left: ${attempts}/3`;
+    document.getElementById('btn-next-level').style.display =
+      currentLevel + 1 < LEVELS.length ? 'inline-block' : 'none';
+    document.getElementById('win-overlay').style.display = 'flex';
+  }
+
+  const targetCam = Math.max(0, Math.min(lvl.worldW - W, player.x - W * 0.35));
+  camX += (targetCam - camX) * 0.12;
+}
+
+// --- DRAW ---
+function draw() {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, lvl.skyTop);
+  sky.addColorStop(1, lvl.skyBot);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft Backyard Hills (Parallax)
+  ctx.fillStyle = 'rgba(82, 183, 136, 0.28)';
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.arc(i * 420 - (camX * 0.2) % 420, 480, 220, Math.PI, 0);
+    ctx.fill();
+  }
+
+  // Gentle Rain
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 1.5;
+  for (const r of raindrops) {
+    const ry = (r.y + tick * r.speed) % H;
+    const rx = (r.x - tick * 1.1 + W * 10) % W;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 12); ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(-camX, 0);
+
+  ctx.font = '24px sans-serif';
+  ctx.textAlign = 'center';
+
+  // Waters
+  for (const wt of lvl.waters) {
+    ctx.fillStyle = 'rgba(0, 150, 199, 0.55)';
+    ctx.fillRect(wt.x, wt.y, wt.w, wt.h);
+    ctx.strokeStyle = '#caf0f8'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let x = wt.x; x <= wt.x + wt.w; x += 20) {
+      const wy = wt.y + Math.sin(tick * 0.09 + x * 0.04) * 3;
+      if (x === wt.x) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+    if (wt.hint) {
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillText('⛵', wt.x + wt.w / 2, wt.y - 24 + Math.sin(tick * 0.08) * 4);
+    }
+  }
+
+  // Grass & Mud Platforms
+  for (const p of lvl.platforms) {
+    ctx.fillStyle = '#7f5539';
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = '#52b788';
+    ctx.fillRect(p.x, p.y, p.w, 16);
+    ctx.strokeStyle = '#2d6a4f'; ctx.lineWidth = 2;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+  }
+
+  // Bouncy Lily Pads
+  for (const lp of lvl.lilypads) {
+    ctx.fillStyle = '#40916c';
+    ctx.beginPath();
+    ctx.roundRect(lp.x, lp.y, lp.w, lp.h, 9);
+    ctx.fill();
+    ctx.strokeStyle = '#b7e4c7'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.fillText('🐸', lp.x + lp.w / 2, lp.y - 12 + Math.sin(tick * 0.1) * 4);
+  }
+
+  // Moving Leaf Rafts
+  for (const m of activeMovers) {
+    ctx.fillStyle = '#74c69d';
+    ctx.beginPath(); ctx.roundRect(m.x, m.y, m.w, m.h, 10); ctx.fill();
+    ctx.strokeStyle = '#1b4332'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // Exit Garden Arch
+  ctx.fillStyle = 'rgba(255, 224, 130, 0.32)';
+  ctx.fillRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4;
+  ctx.strokeRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
+
+  // Lotus Gems
+  for (const g of gems) {
+    if (g.got) continue;
+    const bob = Math.sin(tick * 0.08 + g.x) * 5;
+    ctx.fillText('🪷', g.x, g.y + bob + 8);
+  }
+
+  // Power-Ups
+  for (const p of powerups) {
+    if (p.got) continue;
+    const bob = Math.sin(tick * 0.1 + p.x) * 6;
+    ctx.fillStyle = p.type === 'dew' ? 'rgba(144, 224, 239, 0.35)' : 'rgba(149, 213, 178, 0.35)';
+    ctx.beginPath(); ctx.arc(p.x, p.y + bob, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(p.type === 'dew' ? '💧' : '🍃', p.x, p.y + bob + 8);
+  }
+
+  // Draw Player
+  const bob = player.inWater ? Math.sin(tick * 0.12) * 3 : 0;
+  const cx = player.x + player.w / 2, cy = player.y + player.h / 2 + bob;
+
+  if (hasShield) {
+    ctx.strokeStyle = '#95d5b2'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, 28, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  if (player.form === 'frog') {
+    // Cute Green Pond Frog
+    ctx.fillStyle = dewTimer > 0 ? '#90e0ef' : '#52b788';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4, 18, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#1b4332'; ctx.lineWidth = 2; ctx.stroke();
+    // Eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(cx - 7, cy - 8, 6, 0, Math.PI * 2); ctx.arc(cx + 7, cy - 8, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#081c15';
+    ctx.beginPath(); ctx.arc(cx - 7 + player.facing * 2, cy - 8, 2.5, 0, Math.PI * 2);
+    ctx.arc(cx + 7 + player.facing * 2, cy - 8, 2.5, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // Folded Paper Boat
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(player.x - 4, cy + 2);
+    ctx.lineTo(player.x + player.w + 4, cy + 2);
+    ctx.lineTo(player.x + player.w - 4, player.y + player.h + bob);
+    ctx.lineTo(player.x + 4, player.y + player.h + bob);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx, player.y + 2 + bob);
+    ctx.lineTo(cx + 12, cy + 2); ctx.lineTo(cx - 12, cy + 2);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#0096c7'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>
