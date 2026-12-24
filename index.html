@@ -6,26 +6,26 @@
   <title>Twiggletail — Cozy Adventures for Kids</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-deep: #0b1021;
-      --bg-mid: #162040;
-      --gold: #ffd166;
-      --gold-bright: #ffe699;
-      --gold-dark: #c98a00;
-      --mint: #52b788;
-      --card-bg: rgba(24, 34, 64, 0.78);
-      --text-main: #fff8e7;
-      --text-muted: #c2d1f0;
+      --bg-top: #2b3f78;
+      --bg-mid: #1a2852;
+      --bg-deep: #111a36;
+      --gold: #ffea85;
+      --gold-btn: #ffb703;
+      --gold-dark: #c98200;
+      --card-surface: #fffaf0;
+      --ink-dark: #141e38;
+      --ink-muted: #465578;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0; padding: 0; min-height: 100vh;
-      background: radial-gradient(circle at 50% 0%, #27396b 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
-      color: var(--text-main);
+      background: radial-gradient(circle at 50% 0%, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-deep) 100%);
+      color: #ffffff;
       font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
       overflow-x: hidden;
       display: flex; flex-direction: column; align-items: center;
@@ -36,31 +36,31 @@
       position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
     }
     .star {
-      position: absolute; background: #fff3c4; border-radius: 50%;
+      position: absolute; background: #fff6cc; border-radius: 50%;
       animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
     }
     @keyframes twinkle {
-      from { opacity: 0.2; transform: scale(0.75); }
-      to { opacity: 0.95; transform: scale(1.25); }
+      from { opacity: 0.25; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1.25); }
     }
     .firefly {
       position: absolute; width: 6px; height: 6px; border-radius: 50%;
-      background: #ffd166;
-      box-shadow: 0 0 12px 3px rgba(255, 209, 102, 0.75);
+      background: #ffea85;
+      box-shadow: 0 0 12px 3px rgba(255, 234, 133, 0.8);
       animation: floatFirefly var(--fdur, 9s) ease-in-out infinite alternate;
-      opacity: 0.75;
+      opacity: 0.8;
     }
     @keyframes floatFirefly {
-      0% { transform: translate(0, 0) scale(0.8); opacity: 0.3; }
-      50% { opacity: 0.95; }
-      100% { transform: translate(var(--tx, 40px), var(--ty, -50px)) scale(1.15); opacity: 0.4; }
+      0% { transform: translate(0, 0) scale(0.85); opacity: 0.35; }
+      50% { opacity: 1; }
+      100% { transform: translate(var(--tx, 40px), var(--ty, -50px)) scale(1.15); opacity: 0.45; }
     }
     .bg-moon {
-      position: fixed; top: 34px; right: 8%; width: 72px; height: 72px;
+      position: fixed; top: 32px; right: 8%; width: 70px; height: 70px;
       border-radius: 50%;
-      box-shadow: inset -18px -6px 0 0 #fff3c4;
-      filter: drop-shadow(0 0 22px rgba(255, 243, 196, 0.45));
-      opacity: 0.85; pointer-events: none; z-index: 0;
+      box-shadow: inset -18px -6px 0 0 #fff6cc;
+      filter: drop-shadow(0 0 22px rgba(255, 246, 204, 0.5));
+      opacity: 0.9; pointer-events: none; z-index: 0;
     }
 
     /* Top Navigation Bar */
@@ -73,19 +73,18 @@
     .nav-group { display: flex; gap: 10px; align-items: center; }
 
     .glass-btn {
-      background: rgba(255, 248, 231, 0.1);
-      border: 1.5px solid rgba(255, 209, 102, 0.42);
-      color: #fff3c4; padding: 8px 16px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 234, 133, 0.65);
+      color: #ffffff; padding: 8px 16px; border-radius: 999px;
       font-family: inherit; font-size: 14px; font-weight: 800;
       cursor: pointer; backdrop-filter: blur(8px);
       display: inline-flex; align-items: center; gap: 6px;
-      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+      transition: transform 0.15s, background 0.15s;
     }
-    .glass-btn:hover { background: rgba(255, 209, 102, 0.2); border-color: var(--gold); }
+    .glass-btn:hover { background: rgba(255, 234, 133, 0.28); }
     .glass-btn:active { transform: scale(0.95); }
     .glass-btn.surprise {
-      background: linear-gradient(135deg, rgba(255, 183, 3, 0.28), rgba(255, 117, 143, 0.25));
-      border-color: rgba(255, 209, 102, 0.75);
+      background: #ffea85; color: var(--ink-dark); border-color: #ffffff;
     }
 
     /* Hero Header */
@@ -100,7 +99,7 @@
     }
     .lantern {
       font-size: 28px;
-      filter: drop-shadow(0 0 14px rgba(255, 209, 102, 0.9));
+      filter: drop-shadow(0 0 14px rgba(255, 234, 133, 0.95));
       animation: sway 3.8s ease-in-out infinite alternate;
     }
     .lantern:nth-child(2) { font-size: 20px; animation-delay: -1.2s; }
@@ -112,28 +111,27 @@
 
     .brand-title {
       font-family: 'Fredoka', 'Segoe UI', sans-serif;
-      margin: 0; font-size: clamp(40px, 7vw, 62px);
+      margin: 0; font-size: clamp(42px, 7vw, 64px);
       font-weight: 700; letter-spacing: 3px;
-      background: linear-gradient(180deg, #fff8d6 0%, #ffd166 55%, #f4a261 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 5px 18px rgba(255, 183, 3, 0.35));
-      line-height: 1.05;
+      color: var(--gold);
+      text-shadow: 0 4px 0 #7a4b00, 0 8px 24px rgba(0, 0, 0, 0.45);
+      line-height: 1.08;
     }
     .brand-sub {
-      margin: 8px 0 14px; font-size: 16px; color: var(--text-muted);
+      margin: 10px 0 14px; font-size: 16.5px; color: #f0f5ff;
       font-weight: 700; max-width: 520px;
     }
 
     .stats-strip {
       display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-      background: rgba(11, 16, 33, 0.55);
-      border: 1px solid rgba(255, 243, 196, 0.16);
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 234, 133, 0.45);
       padding: 8px 18px; border-radius: 999px;
-      font-size: 13px; font-weight: 800; color: #fde8b3;
+      font-size: 13.5px; font-weight: 800; color: #fff8d6;
       backdrop-filter: blur(6px);
     }
     .stats-strip span { display: inline-flex; align-items: center; gap: 5px; }
-    .dot { opacity: 0.4; }
+    .dot { opacity: 0.55; }
 
     /* 2x2 Game Grid */
     main {
@@ -148,24 +146,22 @@
 
     .game-card {
       position: relative; border-radius: 24px; overflow: hidden;
-      background: var(--card-bg);
-      border: 2px solid rgba(255, 214, 112, 0.38);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      background: var(--card-surface);
+      border: 3px solid var(--gold);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
       display: flex; flex-direction: column;
-      text-decoration: none; color: inherit;
-      backdrop-filter: blur(10px);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s, box-shadow 0.22s;
+      text-decoration: none; color: var(--ink-dark);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .game-card:hover {
       transform: translateY(-6px);
-      border-color: var(--gold);
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), 0 0 26px rgba(255, 209, 102, 0.22);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52), 0 0 24px rgba(255, 234, 133, 0.35);
     }
     .game-card:active { transform: translateY(-2px) scale(0.99); }
 
     .card-art {
       position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
-      border-bottom: 2px solid rgba(255, 214, 112, 0.22);
+      border-bottom: 3px solid #f0e2c4;
     }
     .card-art svg {
       width: 100%; height: 100%; display: block;
@@ -179,53 +175,51 @@
       pointer-events: none;
     }
     .tag-pill {
-      background: rgba(11, 16, 33, 0.72); color: #fff3c4;
-      border: 1px solid rgba(255, 243, 196, 0.25);
-      padding: 4px 11px; border-radius: 999px;
-      font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
-      backdrop-filter: blur(4px);
+      background: rgba(20, 30, 56, 0.85); color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 5px 12px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px;
     }
     .live-badge {
-      background: linear-gradient(135deg, #52b788, #2d9e6b);
-      color: #062115; padding: 5px 12px; border-radius: 999px;
-      font-size: 11px; font-weight: 900; letter-spacing: 0.7px;
+      background: #2d9e6b; color: #ffffff;
+      padding: 5px 13px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 900; letter-spacing: 0.6px;
       text-transform: uppercase;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
     }
 
     .card-body {
       padding: 18px 20px 22px;
-      display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
       flex: 1;
-    }
-    .card-header-row {
-      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card-surface);
     }
     .card-title {
       font-family: 'Fredoka', 'Segoe UI', sans-serif;
-      margin: 0; font-size: 24px; font-weight: 700; color: #fff8d6;
-      letter-spacing: 0.4px;
+      margin: 0; font-size: 26px; font-weight: 700; color: var(--ink-dark);
+      letter-spacing: 0.3px;
     }
     .card-desc {
-      margin: 0 0 6px; font-size: 14.5px; color: var(--text-muted);
-      line-height: 1.45;
+      margin: 0 0 8px; font-size: 15px; color: var(--ink-muted);
+      font-weight: 700; line-height: 1.45;
     }
 
     .card-footer {
       width: 100%; margin-top: auto;
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding-top: 8px; border-top: 1.5px solid #f0e2c4;
     }
     .meta-icons {
-      font-size: 13px; font-weight: 800; color: #9fb4de;
-      display: flex; gap: 10px;
+      font-size: 13.5px; font-weight: 800; color: #36476b;
+      display: flex; gap: 12px;
     }
     .play-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       padding: 10px 28px; border-radius: 999px;
-      background: linear-gradient(180deg, var(--gold-bright) 0%, #ffb703 100%);
-      color: #162038; font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(180deg, #ffd166 0%, var(--gold-btn) 100%);
+      color: var(--ink-dark); font-family: 'Fredoka', sans-serif;
       font-size: 17px; font-weight: 700; letter-spacing: 0.6px;
-      box-shadow: 0 4px 0 var(--gold-dark), 0 8px 18px rgba(255, 183, 3, 0.32);
+      box-shadow: 0 4px 0 var(--gold-dark);
       transition: transform 0.12s, box-shadow 0.12s;
     }
     .game-card:active .play-btn {
@@ -235,37 +229,37 @@
 
     /* Safe for Kids Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(7, 11, 24, 0.78);
+      position: fixed; inset: 0; background: rgba(10, 16, 36, 0.78);
       backdrop-filter: blur(5px);
       display: none; align-items: center; justify-content: center;
       z-index: 30; padding: 20px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #182240; border: 2px solid var(--gold);
+      background: var(--card-surface); border: 3px solid var(--gold);
       border-radius: 24px; max-width: 440px; width: 100%;
-      padding: 26px 24px; text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      padding: 26px 24px; text-align: center; color: var(--ink-dark);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
     .modal-box h3 {
       font-family: 'Fredoka', sans-serif; margin: 0 0 10px;
-      font-size: 24px; color: var(--gold);
+      font-size: 24px; color: var(--ink-dark);
     }
     .modal-box p {
-      margin: 0 0 18px; font-size: 15px; color: var(--text-muted); line-height: 1.5;
+      margin: 0 0 18px; font-size: 15px; color: var(--ink-muted); font-weight: 700; line-height: 1.5;
     }
     .modal-close {
-      padding: 10px 26px; border-radius: 999px; border: none;
-      background: var(--gold); color: #162038;
+      padding: 10px 28px; border-radius: 999px; border: none;
+      background: var(--gold-btn); color: var(--ink-dark);
       font-family: 'Fredoka', sans-serif; font-size: 16px; font-weight: 700;
-      cursor: pointer;
+      cursor: pointer; box-shadow: 0 3px 0 var(--gold-dark);
     }
 
     footer {
       position: relative; z-index: 2; width: 100%;
       padding: 20px 20px 30px; text-align: center;
-      font-size: 13.5px; color: #96a9cf;
-      border-top: 1px solid rgba(255, 243, 196, 0.1);
+      font-size: 14px; color: #dbe6ff; font-weight: 700;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(11, 16, 33, 0.45);
     }
     footer strong { color: var(--gold); }
@@ -343,9 +337,7 @@
         </svg>
       </div>
       <div class="card-body">
-        <div class="card-header-row">
-          <h2 class="card-title">Echo Thread</h2>
-        </div>
+        <h2 class="card-title">Echo Thread</h2>
         <p class="card-desc">Fold into a Lantern, Crane, Box, or Boat to explore a sleeping paper city.</p>
         <div class="card-footer">
           <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
@@ -385,9 +377,7 @@
         </svg>
       </div>
       <div class="card-body">
-        <div class="card-header-row">
-          <h2 class="card-title">Puddle Jumpers</h2>
-        </div>
+        <h2 class="card-title">Puddle Jumpers</h2>
         <p class="card-desc">Team up as a bouncy pond frog and a paper boat across a giant rainy backyard.</p>
         <div class="card-footer">
           <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
@@ -423,9 +413,7 @@
         </svg>
       </div>
       <div class="card-body">
-        <div class="card-header-row">
-          <h2 class="card-title">Shadow Weaver</h2>
-        </div>
+        <h2 class="card-title">Shadow Weaver</h2>
         <p class="card-desc">Switch between warm lamp and moonlight to turn toy shadows into solid bridges.</p>
         <div class="card-footer">
           <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
@@ -461,9 +449,7 @@
         </svg>
       </div>
       <div class="card-body">
-        <div class="card-header-row">
-          <h2 class="card-title">Seedling Express</h2>
-        </div>
+        <h2 class="card-title">Seedling Express</h2>
         <p class="card-desc">Ride sparkling breezes and bounce off mushrooms as a cheerful dandelion seed.</p>
         <div class="card-footer">
           <div class="meta-icons"><span>⭐ 2 Levels</span><span>❤️ 3 Tries</span></div>
@@ -478,7 +464,7 @@
   </footer>
 
   <!-- Safe for Kids Modal -->
-  <div class="modal-backdrop" id="info-modal" onclick="closeModal(event)">
+  <div class="modal-backdrop" id="info-modal" onclick="closeModal()">
     <div class="modal-box" onclick="event.stopPropagation()">
       <h3>🛡️ Built Safe for Kids</h3>
       <p>
@@ -489,7 +475,7 @@
   </div>
 
 <script>
-  // Build Twinkling Stars & Drifting Fireflies
+  // Twinkling Stars & Floating Fireflies
   const sky = document.getElementById('sky-layer');
   for (let i = 0; i < 65; i++) {
     const s = document.createElement('div');
@@ -552,8 +538,7 @@
       'shadow-weaver.html',
       'seedling-express.html'
     ];
-    const pick = games[Math.floor(Math.random() * games.length)];
-    window.location.href = pick;
+    window.location.href = games[Math.floor(Math.random() * games.length)];
   }
 </script>
 </body>
